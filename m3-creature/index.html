@@ -34,6 +34,18 @@
       <div class="phase-row"><strong id="phase-value" data-phase="active">活動中</strong><span>展示容量 <b id="capacity-mark">260 mL</b></span></div>
       <div class="population"><div><strong id="population-value">1</strong><span>總個體</span></div><div><strong id="dormant-value">0</strong><span>休眠中</span></div><div><strong id="births-value">0</strong><span>新生個體</span></div><div><strong id="shade-value">—</strong><span>石殼遮蔽</span></div></div>
       <div class="buttons"><button id="pause">暫停</button><button id="reset" class="secondary">重新觀察</button><button id="closeup" class="secondary" aria-pressed="true">近看取石</button></div>
+      <fieldset class="sound-controls">
+        <legend>聲音</legend>
+        <button id="sound-toggle" class="secondary wide" aria-pressed="false">開啟聲音</button>
+        <p id="sound-status" class="hint" role="status">按下開啟後，聲音會跟隨牠的活動。</p>
+        <label class="range-label" for="sound-rain">雨聲 <output id="sound-rain-value">20%</output></label>
+        <input id="sound-rain" type="range" min="0" max="100" step="1" value="20">
+        <label class="range-label" for="sound-stone">敲擊聲 <output id="sound-stone-value">17%</output></label>
+        <input id="sound-stone" type="range" min="0" max="100" step="1" value="17">
+        <label class="range-label" for="sound-crawl">爬行聲 <output id="sound-crawl-value">25%</output></label>
+        <input id="sound-crawl" type="range" min="0" max="100" step="1" value="25">
+        <button id="sound-preview" class="secondary" disabled>試聽敲石</button>
+      </fieldset>
       <button id="record-demo" class="secondary wide">錄製無字活動影片</button>
       <p id="record-status" class="hint" role="status">52 秒 · 僅錄製 3D 畫面 · 無文字與音訊<br>錄製時請保持此分頁可見。</p>
       <fieldset>
