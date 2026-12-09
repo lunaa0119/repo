@@ -241,3 +241,6 @@ AI：Codex；2026-10-22；採用範圍：課程要求核對、既有程式檢查
 - 為讓遠端原始碼不缺少必要音源，同時避免附原始碼重新散布 Mixkit 原音檔，雨聲改用官方完整 MP3 串流。官方網址 HTTP 200，針對 Pages 網域回應 CORS `*`；播放器先設定 `crossOrigin=anonymous` 再設定來源。音量仍為 20%、17%、25%。
 - `prepare-pages.py` 包含新音效模組、兩份石頭音檔及來源說明；明確排除原始雨聲 MP3 與局部 `.gitignore`。本機雨聲檔保留，網站播放時連線官方來源。
 - AI：Codex；日期：2026-12-09；Prompt 摘要：依老師要求推送及檢查 Pages；採用範圍：Git 保存、官方音源連線調整、發布與驗證紀錄，未代寫本人反思。
+- 發布結果：`main` 功能提交 `60ae23f` 已推送；`gh-pages` 提交 `153a4817410d5be6eac39448113c63a6ed0be96e` 已推送，Pages 於 2026-12-09 15:17:50 UTC 回報 `built`，錯誤訊息為空。
+- 公開驗證：根入口、M3 HTML、CSS、sketch、soundscape、Gravel 與 Stone dropping 共 7 個網址皆 HTTP 200，SHA-256 與發布包完全一致；驗證暫存結果位於 `/private/tmp/stone-mu-pages-dec09-verification.json`。Safari 已開啟 <https://lunaa0119.github.io/repo/m3-creature/?v=153a481>，可見新聲音介面、20%／17%／25% 預設，點開後顯示「聲音已開啟」。額外的降雨／敲石試聽 UI 點擊遇到 `elementHasNoFrame`，未完成公開版該兩項互動檢查；未誤寫成已試聽驗收。
+- 本輪 17/17 測試通過，工作樹在功能推送後已與 `origin/main` 一致；此完成紀錄另提交保存。老師要求的「目前版本推送並開啟 Pages 檢查更新」已完成，不代替本人音質驗收與未完成的課程交付。
