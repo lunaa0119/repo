@@ -2,11 +2,32 @@ import * as T from 'three';
 import { OrbitControls } from '../m2-species/vendor/OrbitControls.js';
 import { createWorld, createScenario, stepWorld, humidityAt, sensorPositions, stonePosition, moveSource, bounds, agentById, shellCoverage, totalWater } from './ecosystem.mjs';
 import { createSpecimenRenderer } from './specimen-visual.mjs';
+import { createSoundscape } from './soundscape.mjs';
 
 const $ = id => document.getElementById(id);
 let film = null, filmTimer = null;
 const stage = $('stage');
 let world = createWorld(), paused = false, editing = false, following = true, playback = 1, last = performance.now(), accumulator = 0;
+let exportingFrames = false;
+const sound = createSoundscape({ onStatus(message, enabled) {
+  $('sound-status').textContent = message;
+  $('sound-toggle').setAttribute('aria-pressed', String(enabled));
+  $('sound-toggle').textContent = enabled ? '關閉聲音' : '開啟聲音';
+  $('sound-preview').disabled = !enabled;
+} });
+function syncSound() {
+  sound.update(world, { paused, hidden: document.hidden, recording: !!film || exportingFrames });
+}
+$('sound-toggle').onclick = () => {
+  syncSound(); sound.setEnabled($('sound-toggle').getAttribute('aria-pressed') !== 'true');
+};
+$('sound-preview').onclick = () => sound.knock();
+for (const name of ['rain', 'stone', 'crawl']) $(`sound-${name}`).oninput = event => {
+  $(`sound-${name}-value`).textContent = `${event.target.value}%`;
+  sound.setLevel(name, Number(event.target.value) / 100);
+};
+document.addEventListener('visibilitychange', syncSound);
+addEventListener('pagehide', () => sound.update(world, { hidden: true }));
 const scene = new T.Scene();
 scene.background = new T.Color('#080d10');
 scene.fog = new T.FogExp2('#080d10', 0.045);
@@ -255,7 +276,7 @@ function resize() {
   camera.updateProjectionMatrix(); renderer.setSize(w, h);
 }
 new ResizeObserver(resize).observe(stage);
-$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? '繼續' : '暫停'; updateUI(); };
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? '繼續' : '暫停'; updateUI(); syncSound(); };
 $('closeup').onclick = () => {
   following = !following; $('closeup').setAttribute('aria-pressed', following);
   camera.zoom = following ? 4.2 : 1;
@@ -263,6 +284,7 @@ $('closeup').onclick = () => {
   camera.updateProjectionMatrix(); syncScene();
 };
 $('reset').onclick = () => {
+  sound.reset();
   world = createWorld(); paused = false; accumulator = 0; trailPoints.length = 0;
   nextTrail = nextField = nextUI = 0;
   world.settings.sensing = $('sensing').checked;
@@ -278,6 +300,7 @@ $('focus').onchange = e => {
   trailPoints.length = 0; nextTrail = 0; syncScene(); updateUI();
 };
 for (const scenario of ['division', 'dry']) $(`${scenario}-demo`).onclick = () => {
+  sound.reset();
   world = createScenario(scenario); paused = false; accumulator = 0;
   trailPoints.length = 0; nextTrail = nextField = nextUI = 0;
   for (const name of ['sunlight', 'capacity', 'sensitivity', 'irregularity']) {
@@ -286,7 +309,7 @@ for (const scenario of ['division', 'dry']) $(`${scenario}-demo`).onclick = () =
   $('rain').checked = world.settings.rain; $('sensing').checked = world.settings.sensing;
   $('pause').textContent = '暫停'; drawField(); syncScene(); updateUI();
 };
-$('rain').onchange = e => { world.settings.rain = e.target.checked; drawField(); updateUI(); };
+$('rain').onchange = e => { world.settings.rain = e.target.checked; drawField(); updateUI(); syncSound(); };
 $('sunlight').oninput = e => {
   world.settings.sunlight = Number(e.target.value); $('sunlight-value').textContent = `${Math.round(world.settings.sunlight * 100)}%`;
   updateUI();
@@ -331,6 +354,7 @@ addEventListener('error', event => { $('error').hidden = false; $('error').textC
 addEventListener('unhandledrejection', event => { $('error').hidden = false; $('error').textContent = `載入錯誤：${event.reason?.message ?? event.reason}`; });
 async function beginFilm() {
   if (film || $('record-demo').disabled) return;
+  exportingFrames = true; syncSound();
   $('record-demo').disabled = true;
   const saved = { paused, following, playback, ratio: renderer.getPixelRatio(),
     position: camera.position.clone(), zoom: camera.zoom, target: controls.target.clone(),
@@ -353,6 +377,7 @@ async function beginFilm() {
         controls.target.copy(saved.target); controls.enabled = true;
         trail.visible = saved.trail; field.visible = saved.field; sensorGroup.visible = saved.sensors;
         $('record-demo').disabled = false; resize(); syncScene(); updateUI();
+        exportingFrames = false; syncSound();
         renderer.setAnimationLoop(animate);
       }
       return;
@@ -367,22 +392,25 @@ async function beginFilm() {
         controls.target.copy(saved.target); controls.enabled = true;
         trail.visible = saved.trail; field.visible = saved.field; sensorGroup.visible = saved.sensors;
         $('record-demo').disabled = false; resize(); syncScene(); updateUI();
+        exportingFrames = false; syncSound();
         renderer.setAnimationLoop(animate);
       },
     });
     // 畫布錄影由計時器推進，避免被視窗遮擋時 requestAnimationFrame 停止。
     renderer.setAnimationLoop(null);
     filmTimer = setInterval(() => animate(performance.now()), 1000 / 30);
-  } catch (error) { $('record-status').textContent = `錄製失敗：${error.message}`; $('record-demo').disabled = false; }
+  } catch (error) { exportingFrames = false; syncSound(); $('record-status').textContent = `錄製失敗：${error.message}`; $('record-demo').disabled = false; }
 }
 $('record-demo').onclick = beginFilm;
 resize(); syncScene(); drawField(); updateUI();
 function animate(now) {
   const dt = Math.min((now - last) / 1000, film ? 0.75 : 0.1); last = now;
   const filming = film?.frame(now);
+  syncSound();
   if (!paused) {
     accumulator += dt * playback;
-    while (accumulator >= 1 / 60) { stepWorld(world, 1 / 60); accumulator -= 1 / 60; }
+    while (accumulator >= 1 / 60) { stepWorld(world, 1 / 60); sound.step(world); accumulator -= 1 / 60; }
+    syncSound();
     syncScene();
   }
   if (!filming) controls.update();

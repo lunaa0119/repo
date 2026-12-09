@@ -14,14 +14,14 @@ def main():
     files = ["index.html"]
     files += ["m3-creature/" + name for name in (
         "index.html", "habitat.css", "sketch.mjs", "ecosystem.mjs",
-        "simulation.mjs", "specimen-visual.mjs", "record-film.mjs", "record-frames.mjs",
+        "simulation.mjs", "specimen-visual.mjs", "record-film.mjs", "record-frames.mjs", "soundscape.mjs",
     )]
     files += ["m2-species/vendor/" + name for name in (
         "three.module.js", "three.core.js", "OrbitControls.js", "LICENSE",
     )]
     files += [str(path.relative_to(root)) for path in sorted(
         (root / "m3-creature/assets").rglob("*")
-    ) if path.is_file()]
+    ) if path.is_file() and path.name not in ('.gitignore', 'long-rain-ambience-1247.mp3')]
     for name in files:
         if not (root / name).is_file():
             parser.error("找不到必要檔案：" + name)

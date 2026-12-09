@@ -209,3 +209,35 @@ AI：Codex；2026-10-22；採用範圍：課程要求核對、既有程式檢查
 - 原始碼版本 bf9c4d2；發布分支版本 34ad4d2。公開入口 HTTP 200；15 個 HTML、CSS、模組、字體、依賴與授權檔均 HTTP 200，SHA-256 與發布包一致，.mjs 回應為 JavaScript 類型。
 - 本機 Chrome 已請求 HTML、CSS、模組與字體，伺服器均回應 200；公開網址亦已在 Chrome 開啟。但瀏覽器控制工具錯誤、原生截圖無有效頁面內容，故未確認 3D 視覺與按鈕操作。13/13 行為測試通過不代表完整視覺驗收；待 Luna 親自檢視公開版。
 - AI：Codex；日期：2026-11-19；採用範圍：整理已授權公開的既有版本、發布設定與驗證，未代寫本人反思或設計理由。
+
+## 2026-11-26｜發聲、感振與網站音效討論
+
+- Luna 確認：保留活動時碎石自然碰撞的聲音；觸手可主動敲擊石頭；兩隻石殻姆相遇時透過敲擊溝通，透過感受振動接收訊息。
+- 尚未確認：敲擊節奏的意義、感振構造的形狀與分布。先前提出的內部纖維網、消化小囊、控制結點等仍為 AI 候選提案，不是定案。
+- 網站候選做法：準備碎石移動與單次敲擊兩類短音檔，分別綁定活動與敲擊事件；以單次敲擊音檔排出節奏，加入聲音開關與音量控制。這是給觀察者聽的聲音呈現，感振仍是物種的接收方式。
+- 素材來源：Freesound（https://freesound.org/；逐檔查看授權，可先篩 CC0；下載需登入，見 https://freesound.org/help/faq/）；Pixabay 碎石搜尋（https://pixabay.com/sound-effects/search/gravel/）。
+- 試聽候選：https://pixabay.com/sound-effects/film-special-effects-rocks-6129/ ，頁面描述為石頭滾落碰撞、MP3，標示適用 Pixabay Content License。授權摘要：https://pixabay.com/service/license-summary/ 。本輪僅查閱頁面，未試聽、下載或採用。
+- 另一候選是自行錄製小石頭輕敲、碰撞與摩擦，再挑選短片段；錄音尚未進行。
+- 瀏覽器播放應由使用者按「開啟聲音」啟動，參考 https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices 。
+- 下一步：先試聽或錄製兩類聲音、確認質感，再做小實驗；網站音效、敲擊動畫與相遇互動均尚未實作，未修改或發布網站。
+- 後續確認：Luna 選擇「Gravel」作為石殻姆在路面爬行的聲音，並提供確切連結：https://pixabay.com/sound-effects/film-special-effects-gravel-93504/ 。已核對素材頁：作者標示 Q.K. (Freesound)，帳號 freesound_community，播放器顯示約 10 秒，MP3，適用 Pixabay Content License；頁面描述為碎石腳步聲。這是 Luna 選定的用途；Codex 尚未試聽或下載檔案，尚未加入網站。主動敲石溝通的音效仍待挑選。
+- AI：Codex；日期：2026-11-26；Prompt 摘要：討論石殻姆內部構造、敲石溝通與感振，詢問網站加入音效的方法及素材來源；採用範圍：保存 Luna 已確認的選擇、區分候選構造、查閱音效平台與瀏覽器文件。未代寫本人反思或設計理由。
+
+## 2026-12-09｜已選聲音加入本機專案
+
+- Luna 選定 Stone dropping（Pixabay 6843）供取放石頭或碰撞；Long rain ambience（Mixkit 1247）供雨天；沿用先前選定 Gravel（Pixabay 93504）供路面爬行。Luna 明確要求實作，音量依序雨聲 20%、敲擊 17%、爬行 25%。
+- 採瀏覽器內建 Web Audio 與長音檔串流，無新增第三方程式依賴。依 MDN 對短音效／長曲的建議，敲石音檔解碼成 Buffer，兩種環境聲用媒體元素循環；點開聲音才啟動。備選 Howler.js 適合更複雜的跨瀏覽器需求，本輪三聲道使用原生介面以減少依賴。參考：<https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices>。
+- 新增 `soundscape.mjs`，觀察現有前方觸手接觸與後方碎石落地時刻，單次動作只響一次；多個體仍共用一份爬行／雨聲循環，同時最多一個敲石聲，避免音量累加。未新增生物器官、相遇溝通節奏或分裂聲。
+- 預設靜音；新介面有聲音開關、三聲道滑桿及敲石試聽。降雨淡入／淡出；休眠停止爬行聲；暫停、分頁隱藏及既有無聲錄影期間靜音。重新觀察不把音量滑桿重設。
+- 下載：Stone dropping 透過 Chrome 官方 Free download；雨聲先下載逾時，續傳後完成 10,477,989 bytes，約 335 秒；Gravel 的 Pixabay 下載停滯，改用同作者 Q.K. 的 Freesound 56305 官方高品質 MP3，約 9.87 秒。敲擊聲約 0.528 秒。來源及授權詳見 [音效紀錄](assets/audio/README.md)。未宣稱已對兩個平台的 Gravel 逐樣本比對。
+- 驗證：17/17 Node 測試通過；Safari 已顯示正確音量、成功開啟、試聽及開啟降雨；HTTP 靜態資源可讀。未作主觀音質與音量驗收。Chrome 畫面擷取／網頁讀取異常，改用 Safari 進行介面檢查。
+- 狀態：本機檔案已更新，公開 GitHub Pages 版本未更新，也未提交 Git。Mixkit 音檔排除原始碼提交，將來發布作品時須另外依授權打包。下一步由 Luna 實際聆聽並決定節奏與平衡是否調整。
+- AI：Codex；2026-12-09；Prompt 摘要：加入三種指定音效與音量；採用範圍：下載、原生聲道與事件整合、介面、測試及紀錄，未代寫反思或設計理由。
+- 收尾檢查：Safari 暫停後顯示「觀察已暫停」，關閉聲音後顯示「聲音已關閉」且停用試聽；打包檢查包含 `soundscape.mjs` 與三份 MP3，未發布。測試結束後關閉本輪本機伺服器；需重新執行 `python3 m3-creature/launch.py` 開啟觀察室。
+
+## 2026-12-09｜依老師要求保存目前版本及發布
+
+- Luna 明確要求將當前進度推送 GitHub，並打開 GitHub Pages 確認。已核對帳號 `lunaa0119`、`main` 無遠端新變更；Pages 仍使用 `gh-pages` 根目錄，公開網址維持 <https://lunaa0119.github.io/repo/m3-creature/>。
+- 為讓遠端原始碼不缺少必要音源，同時避免附原始碼重新散布 Mixkit 原音檔，雨聲改用官方完整 MP3 串流。官方網址 HTTP 200，針對 Pages 網域回應 CORS `*`；播放器先設定 `crossOrigin=anonymous` 再設定來源。音量仍為 20%、17%、25%。
+- `prepare-pages.py` 包含新音效模組、兩份石頭音檔及來源說明；明確排除原始雨聲 MP3 與局部 `.gitignore`。本機雨聲檔保留，網站播放時連線官方來源。
+- AI：Codex；日期：2026-12-09；Prompt 摘要：依老師要求推送及檢查 Pages；採用範圍：Git 保存、官方音源連線調整、發布與驗證紀錄，未代寫本人反思。
