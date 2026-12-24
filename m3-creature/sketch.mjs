@@ -1,10 +1,14 @@
 import * as T from 'three';
 import { OrbitControls } from '../m2-species/vendor/OrbitControls.js';
-import { createWorld, createScenario, stepWorld, humidityAt, sensorPositions, stonePosition, moveSource, bounds, agentById, shellCoverage, totalWater } from './ecosystem.mjs';
-import { createSpecimenRenderer } from './specimen-visual.mjs';
-import { createSoundscape } from './soundscape.mjs';
+import { createWorld, createScenario, stepWorld, humidityAt, sensorPositions, moveSource, bounds, agentById, shellCoverage, totalWater } from './ecosystem.mjs?v=20261224-contact5';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261224-contact5';
+import { createSoundscape } from './soundscape.mjs?v=20261224-contact5';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261224-contact5';
+import { groundHeight } from './surface-detail.mjs?v=20261224-contact5';
 
 const $ = id => document.getElementById(id);
+addEventListener('error', event => { $('error').hidden = false; $('error').textContent = `執行錯誤：${event.message}`; });
+addEventListener('unhandledrejection', event => { $('error').hidden = false; $('error').textContent = `載入錯誤：${event.reason?.message ?? event.reason}`; });
 let film = null, filmTimer = null;
 const stage = $('stage');
 let world = createWorld(), paused = false, editing = false, following = true, playback = 1, last = performance.now(), accumulator = 0;
@@ -32,7 +36,7 @@ const scene = new T.Scene();
 scene.background = new T.Color('#080d10');
 scene.fog = new T.FogExp2('#080d10', 0.045);
 const camera = new T.OrthographicCamera(-11, 11, 8, -8, 0.1, 100);
-camera.position.set(0, 18, 13); camera.lookAt(0, 0, 0);
+camera.position.set(3.6, 5.4, 7); camera.lookAt(0, 0, 0);
 let renderer;
 try {
   renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -41,61 +45,39 @@ try {
   $('error').textContent = `無法啟動 3D：${error.message}。請用支援 WebGL 的瀏覽器開啟。`;
   throw error;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.outputColorSpace = T.SRGBColorSpace;
 renderer.toneMapping = T.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.06;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+  $('error').hidden = false;
+  $('error').textContent = `材質編譯失敗：${gl.getShaderInfoLog(fragment) || gl.getShaderInfoLog(vertex) || gl.getProgramInfoLog(program)}`;
+};
 stage.append(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.minZoom = 0.8; controls.maxZoom = 8;
 controls.maxPolarAngle = Math.PI * 0.47;
 controls.target.set(0, 0, 0);
-camera.zoom = 4.2; camera.updateProjectionMatrix();
-scene.add(new T.HemisphereLight('#adc8d3', '#151014', 0.9));
-const sun = new T.DirectionalLight('#f2ece2', 2.6);
-sun.position.set(-5, 12, 6); sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
-sun.shadow.camera.top = 10; sun.shadow.camera.bottom = -10;
-sun.shadow.bias = -0.0008;
-scene.add(sun);
-const rim = new T.DirectionalLight('#db8fbd', 2.4); rim.position.set(5, 5, -6); scene.add(rim);
-const fill = new T.DirectionalLight('#8fd4d7', 1.7); fill.position.set(-5, 4, 3); scene.add(fill);
+camera.zoom = 4.8; camera.updateProjectionMatrix();
+scene.add(new T.HemisphereLight('#d0dedb', '#55483b', 0.8));
+const sun = new T.DirectionalLight('#fff0d7', 3.0);
+sun.position.set(-3.8, 4.6, -2.3); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.near = 0.1; sun.shadow.camera.far = 32;
+sun.shadow.bias = -0.00015; sun.shadow.normalBias = 0.002;
+scene.add(sun, sun.target);
+const rim = new T.DirectionalLight('#d6bddb', 0.85); rim.position.set(5, 4, -6); scene.add(rim);
+const fill = new T.DirectionalLight('#c1dcd7', 0.65); fill.position.set(-5, 3, 3); scene.add(fill);
 const specimens = createSpecimenRenderer(scene, renderer);
-
-function soilTexture() {
-  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#65664e'; ctx.fillRect(0, 0, 512, 512);
-  let seed = 712;
-  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-  for (let i = 0; i < 35000; i++) {
-    const shade = random() > 0.5 ? '204,193,151' : '28,32,24';
-    ctx.fillStyle = `rgba(${shade},${0.03 + random() * 0.14})`;
-    const size = 0.5 + random() * 2; ctx.fillRect(random() * 512, random() * 512, size, size);
-  }
-  const tex = new T.CanvasTexture(canvas); tex.colorSpace = T.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(4, 3);
-  return tex;
-}
-const soil = new T.Mesh(new T.BoxGeometry(20.4, 0.28, 14.4), new T.MeshStandardMaterial({ color: '#313a35', map: soilTexture(), roughness: 0.85 }));
-soil.position.y = -0.16; soil.receiveShadow = true; scene.add(soil);
-const plinth = new T.Mesh(new T.BoxGeometry(20.6, 0.32, 14.6), new T.MeshStandardMaterial({ color: '#303b32', roughness: 0.9 }));
-plinth.position.y = -0.43; scene.add(plinth);
-
-// 所有碎石只有一份狀態。被拾起的就是原來的地面碎石，放回時不另外生成。
-const stoneMaterial = new T.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.48, clearcoat: 0.35, clearcoatRoughness: 0.4 });
-const stonesMesh = new T.InstancedMesh(new T.DodecahedronGeometry(1, 1), stoneMaterial, world.stones.length);
-stonesMesh.instanceMatrix.setUsage(T.DynamicDrawUsage); stonesMesh.castShadow = true; stonesMesh.receiveShadow = true;
-scene.add(stonesMesh);
-const dummy = new T.Object3D(), colour = new T.Color();
+const habitat = createDetailedHabitat(scene, renderer, world.stones.length, world);
+const { stoneMaterial } = habitat;
 
 // 觸手沿彎曲路徑伸向同一顆地面石頭，接觸後跟著石頭拉回身前。
-const tentacleSegments = 14;
-const tentacleMaterial = new T.MeshPhysicalMaterial({ color: '#b9a7c8', roughness: 0.2, transmission: 0.25, thickness: 0.04, clearcoat: 1 });
-const armGeometry = new T.CylinderGeometry(1, 1, 1, 7), tipGeometry = new T.SphereGeometry(1, 10, 8);
+const tentacleSegments = 20;
+const tentacleMaterial = new T.MeshPhysicalMaterial({ color: '#c2accb', roughness: 0.24, transmission: 0.38,
+  thickness: 0.025, ior: 1.34, clearcoat: 0.8, clearcoatRoughness: 0.2, envMapIntensity: 0.9 });
+const armGeometry = new T.CylinderGeometry(0.97, 1, 1, 8, 1, true), tipGeometry = new T.SphereGeometry(1, 12, 8);
 let armCapacity = 32;
 let tentacles = new T.InstancedMesh(armGeometry, tentacleMaterial, armCapacity * tentacleSegments);
 tentacles.instanceMatrix.setUsage(T.DynamicDrawUsage); tentacles.frustumCulled = false;
@@ -120,28 +102,32 @@ function syncTentacles() {
     const state = rear ? stone.drop : stone.grab;
     const a = agentById(world, state.ownerId);
     const side = (state.side >= 0 ? 0.34 : -0.34) * a.scale;
-    const anchor = (rear ? -0.46 : 0.43) * a.scale;
-    const start = new T.Vector3(a.x + Math.cos(a.angle) * anchor - Math.sin(a.angle) * side, 0.14, a.z + Math.sin(a.angle) * anchor + Math.cos(a.angle) * side);
-    const contact = stonePosition(world, stone);
-    const target = new T.Vector3(contact.x, contact.y + 0.065, contact.z);
+    const anchor = (rear ? -0.46 : (state.anchorFront ?? 0.43)) * a.scale;
+    const start = new T.Vector3(a.x + Math.cos(a.angle) * anchor - Math.sin(a.angle) * side,
+      groundHeight(a.x, a.z) + 0.052 * a.scale,
+      a.z + Math.sin(a.angle) * anchor + Math.cos(a.angle) * side);
+    const target = habitat.contact(world, stone);
     const reach = rear
       ? 1 - Math.max(0, Math.min(1, (state.age - state.landTime) / (state.duration - state.landTime)))
       : Math.min(1, state.age / state.duration / 0.42);
     const ease = reach * reach * (3 - 2 * reach);
     const end = start.clone().lerp(target, ease);
     const control = start.clone().lerp(end, 0.5);
-    control.y += (rear ? 0.24 : 0.32) + Math.sin(world.time * 2 + arm) * 0.025;
+    const pulling = !rear && state.age > state.duration * 0.42;
+    control.y += ((rear ? 0.12 : 0.16) + Math.sin(world.time * 2 + arm) * 0.008) * a.scale * (pulling ? 0.65 : 1);
     const curve = new T.QuadraticBezierCurve3(start, control, end);
     for (let j = 0; j < tentacleSegments; j++) {
       const p = curve.getPoint(j / tentacleSegments), q = curve.getPoint((j + 1) / tentacleSegments);
       const delta = q.clone().sub(p), length = delta.length();
       tentacleDummy.position.copy(p).add(q).multiplyScalar(0.5);
       tentacleDummy.quaternion.setFromUnitVectors(up, length > 0.00001 ? delta.divideScalar(length) : up);
-    const radius = 0.016 * a.scale * (1 - j / tentacleSegments * 0.55);
-      tentacleDummy.scale.set(radius, Math.max(length, 0.0001), radius);
+      const radius = 0.013 * a.scale * (1 - j / tentacleSegments * 0.48);
+      tentacleDummy.scale.set(radius, Math.max(length, 0.0001) * 1.04, radius);
       tentacleDummy.updateMatrix(); tentacles.setMatrixAt(arm * tentacleSegments + j, tentacleDummy.matrix);
     }
-    tentacleDummy.position.copy(end); tentacleDummy.quaternion.identity(); tentacleDummy.scale.set(0.055 / 3, 0.035 / 3, 0.055 / 3);
+    const touching = reach >= 0.99;
+    tentacleDummy.position.copy(end); tentacleDummy.quaternion.identity();
+    tentacleDummy.scale.set((touching ? 0.022 : 0.016) * a.scale, (touching ? 0.009 : 0.014) * a.scale, 0.016 * a.scale);
     tentacleDummy.updateMatrix(); tips.setMatrixAt(arm, tentacleDummy.matrix);
   });
   tentacles.instanceMatrix.needsUpdate = true; tips.instanceMatrix.needsUpdate = true;
@@ -152,7 +138,7 @@ const fieldCtx = fieldCanvas.getContext('2d');
 const fieldTexture = new T.CanvasTexture(fieldCanvas);
 fieldTexture.colorSpace = T.SRGBColorSpace;
 const field = new T.Mesh(new T.PlaneGeometry(19, 13), new T.MeshBasicMaterial({ map: fieldTexture, transparent: true, opacity: 0.7, depthWrite: false }));
-field.rotation.x = -Math.PI / 2; field.position.y = 0.018; field.visible = false; scene.add(field);
+field.rotation.x = -Math.PI / 2; field.position.y = 0.026; field.visible = false; scene.add(field);
 function drawField() {
   const image = fieldCtx.createImageData(fieldCanvas.width, fieldCanvas.height);
   for (let j = 0; j < fieldCanvas.height; j++) for (let i = 0; i < fieldCanvas.width; i++) {
@@ -190,6 +176,13 @@ let nextTrail = 0, nextField = 0, nextUI = 0;
 function syncScene() {
   const a = world.agent;
   specimens.sync(world);
+  habitat.sync(world);
+  const lightX = following ? a.x : 0, lightZ = following ? a.z : 0, extent = following ? 4.8 : 13;
+  sun.position.set(lightX - 3.8, 4.6, lightZ - 2.3); sun.target.position.set(lightX, 0, lightZ);
+  if (sun.shadow.camera.right !== extent) {
+    Object.assign(sun.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent });
+    sun.shadow.camera.updateProjectionMatrix();
+  }
   rainLines.visible = world.settings.rain && world.atmosphere > 0;
   if (rainLines.visible) {
     const p = rainGeometry.attributes.position;
@@ -205,21 +198,6 @@ function syncScene() {
     controls.target.set(a.x, 0, a.z);
   }
   syncTentacles();
-  for (const s of world.stones) {
-    const position = stonePosition(world, s);
-    dummy.position.set(position.x, position.y, position.z);
-    dummy.rotation.set(0.15 * Math.sin(s.id), s.rotation, 0.09 * Math.cos(s.id));
-    dummy.scale.set(s.size * 1.2, s.size * 0.36, s.size * s.shape);
-    dummy.updateMatrix(); stonesMesh.setMatrixAt(s.id, dummy.matrix);
-    if (s.patch >= 0) colour.setHSL(0.2, 0.13 + s.water * 0.003, 0.24 + s.shade * 0.12, T.SRGBColorSpace);
-    else colour.setHSL(0.19 + s.shade * 0.04, 0.05 + s.shade * 0.07, 0.22 + s.shade * 0.2, T.SRGBColorSpace);
-    if (s.carrier || s.grab || s.drop) colour.multiplyScalar(1.12);
-    else colour.multiplyScalar(0.48);
-    stonesMesh.setColorAt(s.id, colour);
-  }
-  stonesMesh.instanceMatrix.needsUpdate = true; stonesMesh.instanceColor.needsUpdate = true;
-  // 每個實例可能移動；關閉視錐裁切以免舊邊界框讓碎石消失。
-  stonesMesh.frustumCulled = false;
   const sensors = sensorPositions(a);
   probes[0].position.set(sensors.left.x, 0.31, sensors.left.z);
   probes[1].position.set(sensors.right.x, 0.31, sensors.right.z);
@@ -264,7 +242,6 @@ function updateUI() {
   }
   focus.value = a.id;
   sun.intensity = 1.3 + world.settings.sunlight * 2.5;
-  soil.material.roughness = world.settings.rain ? 0.55 : 0.85;
   $('weather-label').textContent = world.settings.rain ? 'RAIN / 水回到地表' : 'SUN / 日照蒸發';
   $('event').textContent = world.event;
   $('time').textContent = `${String(Math.floor(world.time / 60)).padStart(2, '0')}:${String(Math.floor(world.time % 60)).padStart(2, '0')}`;
@@ -279,8 +256,9 @@ new ResizeObserver(resize).observe(stage);
 $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? '繼續' : '暫停'; updateUI(); syncSound(); };
 $('closeup').onclick = () => {
   following = !following; $('closeup').setAttribute('aria-pressed', following);
-  camera.zoom = following ? 4.2 : 1;
-  if (!following) { controls.target.set(0, 0, 0); camera.position.set(0, 18, 13); }
+  camera.zoom = following ? 4.8 : 1;
+  if (following) camera.position.set(controls.target.x + 3.6, 5.4, controls.target.z + 7);
+  else { controls.target.set(0, 0, 0); camera.position.set(0, 18, 13); }
   camera.updateProjectionMatrix(); syncScene();
 };
 $('reset').onclick = () => {
@@ -350,8 +328,6 @@ renderer.domElement.addEventListener('pointerdown', e => {
   moveSource(world, 0, point.x, point.z); drawField(); syncScene(); updateUI();
 });
 
-addEventListener('error', event => { $('error').hidden = false; $('error').textContent = `執行錯誤：${event.message}`; });
-addEventListener('unhandledrejection', event => { $('error').hidden = false; $('error').textContent = `載入錯誤：${event.reason?.message ?? event.reason}`; });
 async function beginFilm() {
   if (film || $('record-demo').disabled) return;
   exportingFrames = true; syncSound();

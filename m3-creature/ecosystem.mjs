@@ -1,10 +1,37 @@
 // 石殻姆的展示規則。mL 是水量帳本，畫面距離、速率與分裂容量不是實測值。
 // 原 simulation.mjs 保留為 10/22 的行為小實驗；本頁從這裡計算新的生命循環。
 import { createWorld as createOriginalWorld, bounds } from './simulation.mjs';
+import {anchorPosition,findShellSlot,slotFits,pushFromBelly} from './shell-layout.mjs?v=20261224-contact5';
 export { bounds };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const ACTIVE_WATER_ML = 100;
 export const DEMO = Object.freeze({ capacity: 260, newbornWater: 110, divisionSeconds: 4 });
+export const BODY_FOOTPRINT = Object.freeze({ length: 0.87, width: 0.49 });
+
+export function underBody(a, x, z, padding = 0) {
+  const dx = x - a.x, dz = z - a.z, cos = Math.cos(a.angle), sin = Math.sin(a.angle);
+  const front = (dx * cos + dz * sin) / (BODY_FOOTPRINT.length * a.scale + padding);
+  const side = (-dx * sin + dz * cos) / (BODY_FOOTPRINT.width * a.scale + padding);
+  return front * front + side * side < 1;
+}
+
+function collectUnderbody(world, a) {
+  if (a.phase !== 'active') return;
+  const cos = Math.cos(a.angle), sin = Math.sin(a.angle);
+  for (const stone of world.stones) {
+    if (stone.carrier || stone.grab || stone.drop || !underBody(a, stone.x, stone.z, stone.size * 0.85)) continue;
+    if (world.stableShell) {if (!world.contactPhysics) pushFromBelly(world,a,stone);continue;}
+    const dx = stone.x - a.x, dz = stone.z - a.z;
+    let front = (dx * cos + dz * sin) / a.scale, side = (-dx * sin + dz * cos) / a.scale;
+    const radius = Math.hypot(front / 0.7, side / 0.36);
+    if (radius > 1) { front /= radius; side /= radius; }
+    stone.x = a.x + (cos * front - sin * side) * a.scale;
+    stone.z = a.z + (sin * front + cos * side) * a.scale;
+    stone.carrier = { ownerId: a.id, progress: clamp((0.89 - front) / 1.78, 0, 0.98), side };
+    world.picked++;
+    a.event = '腹下碎石收上背面，讓身體貼著泥土前進';
+  }
+}
 
 function makeAgent(id, x, z, angle, water, born = 0) {
   return { id, x, z, angle, water, born, phase: 'active', scale: 1, division: null,
@@ -18,9 +45,13 @@ export function bodyScale(world, a) {
 }
 export function totalWater(world) {
   return world.groundWater + world.atmosphere + world.agents.reduce((n, a) => n + a.water, 0)
-    + world.stones.reduce((n, s) => n + s.water, 0);
+    + world.stones.reduce((n, s) => n + s.water, 0) + (world.habitat?.storedWater() ?? 0);
 }
 export function shellCoverage(world, a) {
+  if (world.stableShell) {
+    const area=world.stones.reduce((n,s)=>n+(s.carrier?.ownerId===a.id?s.size*s.size*Math.PI*.85:0),0);
+    return clamp(area/(Math.PI*.87*.49*a.scale*a.scale),0,1);
+  }
   const count = world.stones.reduce((n, s) => n + (s.carrier?.ownerId === a.id ? 1 : 0), 0);
   return clamp(count / Math.max(3, 20 * a.scale ** 2), 0, 1);
 }
@@ -34,6 +65,10 @@ export function createWorld(seed = 415) {
     evaporated: 0, precipitated: 0, births: 0, nextId: 1, recentLifeEvent: '', lifeEventTime: -10 });
   world.agent.scale = bodyScale(world, world.agent);
   for (const stone of world.stones) {
+    // 視覺尺度調整：六成較大的碎石改成小碎石，位置與總數保留。
+    if (stone.size >= 0.15 && stone.id % 5 < 3) {
+      stone.size = 0.055 + Math.min(1, (stone.size - 0.15) / 0.13) * 0.065;
+    }
     stone.water *= 6;
     if (stone.carrier) {
       const c = stone.carrier, a = world.agent;
@@ -43,6 +78,8 @@ export function createWorld(seed = 415) {
     }
   }
   for (const source of world.sources) delete source.initialWater;
+  for (const a of world.agents) collectUnderbody(world, a);
+  world.event = world.agent.event;
   updateSources(world);
   for (const a of world.agents) updateSensors(world, a);
   world.initialWater = totalWater(world);
@@ -50,6 +87,7 @@ export function createWorld(seed = 415) {
 }
 
 function updateSources(world) {
+  if (world.habitat) { world.habitat.updateSources(world); return; }
   for (let i = 0; i < world.sources.length; i++) {
     const source = world.sources[i];
     const remaining = world.stones.reduce((n, s) => n + (s.patch === i ? s.water : 0), 0);
@@ -58,6 +96,7 @@ function updateSources(world) {
   }
 }
 export function humidityAt(world, x, z) {
+  if (world.habitat) return world.habitat.humidityAt(world, x, z);
   let value = 0.22 + 0.16 * Math.min(1, world.groundWater / world.initialGroundWater);
   for (const source of world.sources) {
     value += 0.46 * source.strength * Math.exp(-((x - source.x) ** 2 + (z - source.z) ** 2) / (2 * source.radius ** 2));
@@ -78,18 +117,26 @@ function updateSensors(world, a) {
 }
 export function stonePosition(world, stone) {
   if (stone.drop) {
-    const d = stone.drop, p = clamp(d.age / d.landTime, 0, 1), smooth = p * p * (3 - 2 * p);
+    const d = stone.drop, p = clamp(d.age / d.landTime, 0, 1);
+    const moving=d.liftThenMove?clamp((p-.22)/.54,0,1):p,smooth=moving*moving*(3-2*moving);
     return { x: d.from.x + (d.to.x - d.from.x) * smooth, z: d.from.z + (d.to.z - d.from.z) * smooth,
       y: d.from.y + (0.065 - d.from.y) * smooth + Math.sin(p * Math.PI) * 0.055 };
   }
   if (stone.grab) {
+    if (stone.grab.anchor) {
+      const g=stone.grab,a=agentById(world,g.ownerId),target=anchorPosition(a,g.anchor);
+      const t=clamp((g.age/g.duration-.42)/.32,0,1),p=t*t*(3-2*t),from=g.from??stone;
+      return {x:from.x+(target.x-from.x)*p,z:from.z+(target.z-from.z)*p,y:.065};
+    }
     const g = stone.grab, a = agentById(world, g.ownerId), p = clamp((g.age / g.duration - 0.42) / 0.58, 0, 1);
-    const smooth = p * p * (3 - 2 * p), front = 0.89 * a.scale, side = g.side * a.scale;
+    const smooth = p * p * (3 - 2 * p), front = (g.targetFront ?? 0.89) * a.scale,
+      side = (g.targetSide ?? g.side) * a.scale;
     return { x: stone.x + (a.x + Math.cos(a.angle) * front - Math.sin(a.angle) * side - stone.x) * smooth,
       z: stone.z + (a.z + Math.sin(a.angle) * front + Math.cos(a.angle) * side - stone.z) * smooth,
       y: 0.065 + 0.055 * smooth + Math.sin(p * Math.PI) * 0.075 };
   }
   // 石頭留在原地，身體向前滑過；不再沿身體用接力搬運。
+  if (stone.carrier?.anchor) return anchorPosition(agentById(world,stone.carrier.ownerId),stone.carrier.anchor);
   return { x: stone.x, y: stone.carrier ? 0.12 : 0.065, z: stone.z };
 }
 export function moveSource(world, index, x, z) {
@@ -115,7 +162,10 @@ function changePhase(world, a) {
     let kept = 0;
     for (const stone of world.stones) {
       if (ownerId(stone) !== a.id) continue;
-      if (stone.carrier && !stone.drop && kept < 3) {
+      if (world.stableShell && stone.carrier && !stone.drop && stone.size<.07 && kept===0) {
+        stone.carrier.anchor={front:0,side:0};stone.retract=null;kept++;continue;
+      }
+      if (!world.stableShell && stone.carrier && !stone.drop && kept < 3) {
         const angle = kept * Math.PI * 2 / 3;
         stone.x = a.x + Math.cos(angle) * 0.065; stone.z = a.z + Math.sin(angle) * 0.065;
         kept++; continue;
@@ -124,6 +174,7 @@ function changePhase(world, a) {
       stone.x = position.x; stone.z = position.z;
       if (stone.carrier) world.released++;
       stone.carrier = null; stone.grab = null; stone.drop = null;
+      stone.retract=null;
     }
     lifeEvent(world, a, `個體 ${a.id + 1} 缺水，縮成小石子並保留少量石殼`);
   } else lifeEvent(world, a, `個體 ${a.id + 1} 補足水分，恢復活動`);
@@ -136,8 +187,14 @@ function absorb(world, a, requested, reservoir) {
 function stepWater(world, a, dt) {
   const cover = shellCoverage(world, a);
   const area = a.phase === 'dormant' ? 0.025 : Math.max(0.2, a.scale ** 2);
-  const loss = Math.min(a.water, 12 * world.settings.sunlight * area * (1 - 0.72 * cover) * dt);
+  const shelter = world.habitat?.shadeAt(a.x, a.z) ?? 0;
+  const loss = Math.min(a.water, 12 * world.settings.sunlight * area * (1 - 0.72 * cover) * (1 - 0.7 * shelter) * dt);
   a.water -= loss; world.atmosphere += loss; world.evaporated += loss;
+  if (world.habitat) {
+    world.habitat.absorb(world, a, dt);
+    changePhase(world, a); a.scale = bodyScale(world, a);
+    return;
+  }
   const wetness = Math.max(0, humidityAt(world, a.x, a.z) - 0.38);
   // 以薄膜接觸潮濕地表的吸水，代替只靠觸手取得建材水。
   const ground = { water: world.groundWater };
@@ -148,6 +205,11 @@ function stepWater(world, a, dt) {
 function moveAgent(world, a, dt) {
   if (a.phase === 'dormant') return;
   updateSensors(world, a);
+  if (world.habitat) {
+    const distance = world.habitat.moveAgent(world, a, dt);
+    collectUnderbody(world, a); handleStones(world, a, distance, dt);
+    return;
+  }
   const settings = world.settings, leftDrive = 1 - 0.6 * a.left, rightDrive = 1 - 0.6 * a.right;
   a.noise += -a.noise * 1.7 * dt + (world.random() * 2 - 1) * Math.sqrt(dt) * 0.7;
   let turn = (settings.sensing ? settings.sensitivity * (rightDrive - leftDrive) : 0) + settings.irregularity * a.noise;
@@ -162,20 +224,22 @@ function moveAgent(world, a, dt) {
   a.x = clamp(a.x + Math.cos(a.angle) * distance, -bounds.x + 0.9, bounds.x - 0.9);
   a.z = clamp(a.z + Math.sin(a.angle) * distance, -bounds.z + 0.9, bounds.z - 0.9);
   a.distance += distance;
+  collectUnderbody(world, a);
   handleStones(world, a, distance, dt);
 }
 function handleStones(world, a, distance, dt) {
   const f = { x: Math.cos(a.angle), z: Math.sin(a.angle) }, scale = a.scale;
-  let attached = world.stones.reduce((n, s) => n + (s.carrier?.ownerId === a.id ? 1 : 0), 0);
   let reaching = world.stones.reduce((n, s) => n + (s.grab?.ownerId === a.id ? 1 : 0), 0);
+  let placing=world.stones.some(s=>s.drop?.ownerId===a.id);
   for (const stone of world.stones) {
+    if (stone.retract?.ownerId===a.id) {stone.retract.age+=dt;if (stone.retract.age>=stone.retract.duration) stone.retract=null;}
     const owner = ownerId(stone);
     if (owner !== undefined && owner !== a.id) continue;
     if (stone.drop) {
       stone.drop.age += dt;
       if (stone.drop.age >= stone.drop.landTime && stone.carrier) {
         stone.x = stone.drop.to.x; stone.z = stone.drop.to.z;
-        stone.carrier = null; world.released++; attached--;
+        stone.carrier = null; world.released++;
         a.event = '後方觸手放好碎石，解除吸附再收回';
       }
       if (stone.drop.age >= stone.drop.duration) stone.drop = null;
@@ -187,37 +251,46 @@ function handleStones(world, a, distance, dt) {
         if (stone.grab.age >= stone.grab.duration) {
           const p = stonePosition(world, stone);
           stone.x = p.x; stone.z = p.z;
-          stone.carrier = { ownerId: a.id, progress: 0, side: stone.grab.side };
-          stone.grab = null; world.picked++; attached++; reaching--;
+          const g = stone.grab;
+          stone.carrier = { ownerId: a.id, progress: clamp((0.89 - (g.targetFront ?? 0.89)) / 1.78, 0, 0.98),
+            side: g.targetSide ?? g.side,...(g.anchor?{anchor:g.anchor}: {}) };
+          if (g.anchor) stone.retract={ownerId:a.id,age:0,duration:.4,side:g.side,anchorFront:g.anchorFront};
+          stone.grab = null; world.picked++; reaching--;
           a.event = '接觸後吸附碎石，覆到身上遮蔽日照';
         }
         continue;
       }
       const dx = stone.x - a.x, dz = stone.z - a.z;
       const front = (dx * f.x + dz * f.z) / scale, side = (-dx * f.z + dz * f.x) / scale;
-      if (attached + reaching < Math.max(5, Math.ceil(20 * scale ** 2)) && reaching < 4
-          && front > 0.82 && front < 1.65 && Math.abs(side) < 0.78) {
-        stone.grab = { ownerId: a.id, age: 0, duration: 1.65, side: clamp(side, -0.52, 0.52) };
-        reaching++; a.event = '沒有眼睛：伸出觸手，碰到碎石再取回';
+      if (reaching < (world.stableShell?1:8) && !(world.stableShell&&placing) && front > -1.12 && (front / 1.65) ** 2 + (side / 1.15) ** 2 < 1) {
+        const slot=world.stableShell?findShellSlot(world,a,stone):null;
+        if (world.stableShell && !slot) continue;
+        stone.grab = { ownerId: a.id, age: 0, duration: world.stableShell?2.15:1.65, side: clamp(side, -0.52, 0.52),
+          anchorFront: clamp(front * 0.5, -0.45, 0.43),
+          targetFront: clamp(front * 0.45, -0.55, 0.58), targetSide: clamp(side * 0.42, -0.25, 0.25),
+          ...(slot?{anchor:slot,from:{x:stone.x,z:stone.z},contactFraction:.28}: {}) };
+        reaching++; a.event = '觸手探索四周，把接觸到的碎石擺上背面';
       }
       continue;
     }
     const c = stone.carrier;
     c.progress = Math.min(1, c.progress + distance / (1.78 * scale));
     if (stone.water > 0) absorb(world, a, 5 * dt, stone);
-    if (c.progress >= 1) {
-      stone.drop = { ownerId: a.id, age: 0, landTime: 1.15, duration: 1.85, side: c.side,
+    if (c.progress >= 1 || (c.anchor && !slotFits(world,a,stone,c.anchor,false))) {
+      if (world.stableShell && (placing||reaching>0)) continue;
+      stone.drop = { ownerId: a.id, age: 0, landTime: world.stableShell?1.55:1.15, duration: world.stableShell?2.05:1.85, side: c.side,
         from: stonePosition(world, stone),
         to: { x: a.x - f.x * 1.48 * scale - f.z * c.side * scale,
-          z: a.z - f.z * 1.48 * scale + f.x * c.side * scale } };
-      a.event = '身體滑過原地的石頭，後方觸手將它放回';
+          z: a.z - f.z * 1.48 * scale + f.x * c.side * scale },liftThenMove:!!world.stableShell };
+      a.event = world.stableShell?'後方觸手抬起碎石，準備放回地面':'身體滑過原地的石頭，後方觸手將它放回';
+      placing=true;
     }
   }
 }
 function stepDivision(world, a, dt) {
   if (a.phase !== 'active') return;
   const humid = humidityAt(world, a.x, a.z) >= 0.64;
-  const available = world.groundWater + world.stones.reduce((n, s) => n + s.water, 0);
+  const available = world.groundWater + world.stones.reduce((n, s) => n + s.water, 0) + (world.habitat?.storedWater() ?? 0);
   if (!a.division && a.water >= world.settings.capacity - 0.05 && humid && available > 0) {
     a.division = { age: 0, duration: DEMO.divisionSeconds };
     lifeEvent(world, a, `個體 ${a.id + 1} 容量已滿，薄膜開始收窄`);
@@ -228,8 +301,11 @@ function stepDivision(world, a, dt) {
   a.division.age += dt;
   if (a.division.age < a.division.duration) return;
   const angle = a.angle + Math.PI / 2, offset = 1.35 * a.scale;
-  const child = makeAgent(world.nextId++, clamp(a.x + Math.cos(angle) * offset, -bounds.x + 0.9, bounds.x - 0.9),
-    clamp(a.z + Math.sin(angle) * offset, -bounds.z + 0.9, bounds.z - 0.9), a.angle + 0.45, DEMO.newbornWater, world.time);
+  const edge = world.habitat?.bounds ?? bounds;
+  const location = { x: clamp(a.x + Math.cos(angle) * offset, -edge.x + 0.9, edge.x - 0.9),
+    z: clamp(a.z + Math.sin(angle) * offset, -edge.z + 0.9, edge.z - 0.9) };
+  if (world.habitat && !world.habitat.walkable(location.x, location.z, 0.5)) return;
+  const child = makeAgent(world.nextId++, location.x, location.z, a.angle + 0.45, DEMO.newbornWater, world.time);
   a.water -= child.water; a.division = null; a.scale = bodyScale(world, a);
   child.scale = bodyScale(world, child); updateSensors(world, child);
   world.agents.push(child); world.births++;
@@ -240,7 +316,9 @@ export function stepWorld(world, dt) {
   dt = Math.min(dt, 0.05); world.time += dt;
   if (world.settings.rain) {
     const amount = Math.min(world.atmosphere, 32 * dt);
-    world.atmosphere -= amount; world.groundWater += amount; world.precipitated += amount;
+    world.atmosphere -= amount; world.precipitated += amount;
+    if (world.habitat) world.habitat.precipitate(amount);
+    else world.groundWater += amount;
   }
   // 避免新生個體在出生的同一個時間步被額外更新。
   const agents = [...world.agents];
@@ -265,6 +343,7 @@ export function createScenario(name) {
     world.settings.sunlight = 0.85; changePhase(world, world.agent);
   }
   for (const a of world.agents) a.scale = bodyScale(world, a);
+  for (const a of world.agents) collectUnderbody(world, a);
   updateSources(world);
   for (const a of world.agents) updateSensors(world, a);
   world.event = world.agent.event;

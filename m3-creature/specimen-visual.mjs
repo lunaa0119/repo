@@ -1,12 +1,16 @@
 import * as T from 'three';
+import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261224-contact5';
+import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261224-contact5';
+import { stonePosition } from './ecosystem.mjs?v=20261224-contact5';
 
 // 材質與造型只負責呈現；反光色是觀察光線，不是新增生物發光能力。
 export function createSpecimenRenderer(scene, renderer) {
-  const room = new T.Scene(); room.background = new T.Color('#202830');
+  const room = new T.Scene(); room.background = new T.Color('#1c2527');
   for (const [x, y, z, color, width, height] of [
-    [0, 6, -4, '#e7fff9', 10, 5], [-5, 2, 2, '#a4e7e4', 3, 7], [5, 3, -3, '#e6a0ca', 3, 7],
+    [0, 6, -4, '#fff3df', 8, 5], [-5, 2, 2, '#c3dedb', 3, 6], [5, 3, -3, '#bdafc4', 2, 5],
   ]) {
     const light = new T.Mesh(new T.PlaneGeometry(width, height), new T.MeshBasicMaterial({ color, side: T.DoubleSide }));
+    light.material.color.multiplyScalar(2.1);
     light.position.set(x, y, z); light.lookAt(0, 0, 0); room.add(light);
   }
   const pmrem = new T.PMREMGenerator(renderer);
@@ -15,52 +19,107 @@ export function createSpecimenRenderer(scene, renderer) {
   pmrem.dispose();
   room.traverse(object => { object.geometry?.dispose(); object.material?.dispose(); });
 
-  const geometry = new T.SphereGeometry(1, 48, 24);
+  const geometry = new T.SphereGeometry(1, 72, 36);
   const positions = geometry.attributes.position;
   for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i), z = positions.getZ(i), angle = Math.atan2(z, x);
-    const ripple = 1 + 0.06 * Math.sin(angle * 5) + 0.035 * Math.sin(angle * 9);
+    const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i), angle = Math.atan2(z, x);
+    const ripple = 1 + 0.047 * Math.sin(angle * 5) + 0.022 * Math.sin(angle * 9 + 0.4);
     positions.setX(i, x * ripple); positions.setZ(i, z * ripple);
+    // 下表面貼地，上表面形成可托石的薄拱面。
+    if (y < 0) positions.setY(i, y * 0.055);
   }
   geometry.computeVertexNormals();
-  const membrane = new T.MeshPhysicalMaterial({
-    color: '#cfbdd9', roughness: 0.12, metalness: 0, transmission: 0.4, thickness: 0.15,
-    ior: 1.36, clearcoat: 1, clearcoatRoughness: 0.12, iridescence: 0.32,
-    iridescenceIOR: 1.25, iridescenceThicknessRange: [100, 300], envMapIntensity: 2.4,
+  const maps = createSurfaceMaps('membrane', Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  const membrane = new T.MeshPhysicalMaterial({ ...maps,
+    color: '#f0e9f5', roughness: 0.11, bumpScale: 0.0015, metalness: 0,
+    transmission: 0.94, thickness: 0.035, attenuationColor: '#d4c5e0', attenuationDistance: 1.8,
+    ior: 1.34, clearcoat: 0.65, clearcoatRoughness: 0.1, iridescence: 0.035,
+    iridescenceIOR: 1.25, iridescenceThicknessRange: [100, 200], envMapIntensity: 1.6,
   });
-  const fluid = new T.MeshPhysicalMaterial({ color: '#756381', roughness: 0.3,
-    clearcoat: 0.8, transparent: true, opacity: 0.5, depthWrite: false });
+  const visualTime = { value: 0 },stableContact={value:0};
+  membrane.onBeforeCompile = shader => {
+    shader.uniforms.uVisualTime = visualTime;
+    shader.uniforms.uStableContact=stableContact;
+    shader.vertexShader = 'uniform float uVisualTime; uniform float uStableContact;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>
+       float edgeMotion = 1.0 - position.y * position.y;
+       transformed.y += 0.025 * sin(position.x * 9.0 + position.z * 6.0 - uVisualTime * 1.8) * edgeMotion*(1.0-uStableContact);
+       transformed.x += 0.009 * sin(position.z * 8.0 + uVisualTime * 1.1) * edgeMotion*(1.0-uStableContact);`);
+  };
+  membrane.customProgramCacheKey = () => 'stone-mu-thin-membrane-v2';
+  const fluidMap = createSurfaceMaps('fluid', 4).map;
+  const fluid = new T.MeshPhysicalMaterial({ color: '#ffffff', map: fluidMap, roughness: 0.35,
+    clearcoat: 0.25, transparent: true, opacity: 0.12, depthWrite: false, envMapIntensity: 0.6 });
+  const contactMaterial = new T.MeshBasicMaterial({ map: softContactTexture(), transparent: true,
+    opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
   const views = new Map();
   function mesh(material) { const m = new T.Mesh(geometry, material); m.castShadow = true; return m; }
   function getView(id) {
     if (views.has(id)) return views.get(id);
     const group = new T.Group();
     const body = mesh(membrane), core = mesh(fluid), lobe = mesh(membrane), neck = mesh(membrane);
+    core.castShadow = false;
+    body.geometry = geometry.clone();
+    const rest = new Float32Array(body.geometry.attributes.position.array);
+    const contact = new T.Mesh(new T.PlaneGeometry(2.3, 1.4), contactMaterial);
+    contact.rotation.x = -Math.PI / 2; scene.add(contact);
     group.add(body, core, lobe, neck); scene.add(group);
-    const view = { group, body, core, lobe, neck, shownScale: null };
+    body.receiveShadow = true;
+    const view = { group, body, core, lobe, neck, contact, rest, shownScale: null };
     views.set(id, view); return view;
   }
   return {
     sync(world) {
-      for (const [id, view] of views) view.group.visible = world.agents.some(a => a.id === id);
+      visualTime.value = world.time;
+      stableContact.value=world.stableShell?1:0;
+      fluidMap.offset.set(world.time * 0.003, Math.sin(world.time * 0.08) * 0.035);
+      for (const [id, view] of views) view.contact.visible = view.group.visible = world.agents.some(a => a.id === id);
       for (const a of world.agents) {
         const v = getView(a.id); v.group.visible = true;
         v.shownScale ??= a.scale;
-        v.shownScale += (a.scale - v.shownScale) * 0.15;
+        v.shownScale += (a.scale - v.shownScale) * (world.stableShell?1:.15);
         const s = v.shownScale, dormant = a.phase === 'dormant';
-        v.group.position.set(a.x, dormant ? 0.065 : 0.073, a.z);
+        const ground = groundHeight(a.x, a.z);
+        v.group.position.set(a.x, ground + (dormant ? 0.008 : BODY_PROFILE.floor) * s, a.z);
         v.group.rotation.y = -a.angle;
-        const pulse = dormant ? 1 : 1 + 0.024 * Math.sin(world.time * 2.6 + a.id);
-        v.body.scale.set(0.85 * s * pulse, (dormant ? 0.12 : 0.036) * s, 0.48 * s / pulse);
-        v.core.scale.set(0.74 * s * pulse, 0.016 * s, 0.39 * s / pulse);
-        v.core.position.y = -0.006;
+        v.contact.position.set(a.x, ground + 0.0015, a.z);
+        v.contact.rotation.z = -a.angle; v.contact.scale.setScalar(s);
+        const pulse = dormant ? 1 : 1 + 0.015 * Math.sin(world.time * 2.6 + a.id);
+        v.body.scale.set(BODY_PROFILE.length * s * pulse, (dormant ? 0.09 : BODY_PROFILE.height) * s, BODY_PROFILE.width * s / pulse);
+        v.core.scale.set(0.81 * s * pulse, (dormant ? 0.055 : 0.083) * s, 0.43 * s / pulse);
+        v.core.position.y = 0.004 * s;
+        if (world.stableShell&&!dormant) {
+          const m=bodyMetrics(world,a);v.body.scale.set(m.length,m.height,m.width);
+          v.core.scale.set(m.length*.88,m.height*.48,m.width*.86);
+        }
+        const loads = world.stones.filter(stone => (stone.carrier?.ownerId ?? stone.grab?.ownerId ?? stone.drop?.ownerId) === a.id)
+          .map(stone => shellLoad(stone, a, stonePosition(world, stone)));
+        const surface = v.body.geometry.attributes.position;
+        for (let i = 0; i < surface.count; i++) {
+          const at = i * 3, baseY = v.rest[at + 1];
+          if (baseY <= 0 || dormant) { surface.setY(i, baseY); continue; }
+          const x = v.rest[at] * v.body.scale.x, z = v.rest[at + 2] * v.body.scale.z;
+          const wx = a.x + Math.cos(a.angle) * x - Math.sin(a.angle) * z;
+          const wz = a.z + Math.sin(a.angle) * x + Math.cos(a.angle) * z;
+          if (world.stableShell) {
+            surface.setY(i,Math.max(0,(membraneHeight(world,a,wx,wz,groundHeight)-ground-BODY_PROFILE.floor*s)/v.body.scale.y));continue;
+          }
+          let dent = 0;
+          for (const load of loads) {
+            const d2 = (wx - load.x) ** 2 + (wz - load.z) ** 2;
+            if (d2 < load.radius * load.radius * 4) dent = Math.max(dent, load.depth * Math.exp(-d2 / (load.radius * load.radius)));
+          }
+          surface.setY(i, Math.max(0, baseY - dent / v.body.scale.y));
+        }
+        surface.needsUpdate = true; v.body.geometry.computeVertexNormals();
         v.lobe.visible = v.neck.visible = Boolean(a.division);
         if (a.division) {
           const p = Math.min(1, a.division.age / a.division.duration), reach = 0.35 + p;
           v.lobe.position.set(0, 0, reach * s);
-          v.lobe.scale.set(0.46 * p * s, 0.035 * s, 0.32 * p * s);
+          v.lobe.scale.set(0.46 * p * s, 0.1 * s, 0.32 * p * s);
           v.neck.position.set(0, 0, reach * s * 0.48);
-          v.neck.scale.set((0.32 * (1 - p) + 0.045) * s, 0.025 * s, reach * s * 0.65);
+          v.neck.scale.set((0.32 * (1 - p) + 0.045) * s, 0.07 * s, reach * s * 0.65);
         }
       }
     },

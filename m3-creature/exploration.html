@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1c2023">
+  <title>石殻姆 · 棲地漫遊</title>
+  <link rel="stylesheet" href="./exploration.css">
+  <script type="importmap">{"imports":{"three":"../m2-species/vendor/three.module.js"}}</script>
+</head>
+<body>
+  <main id="experience" aria-label="石殻姆棲地漫遊">
+    <div id="landscape" tabindex="0" aria-label="互動棲地，使用 WASD 或方向鍵移動，拖曳轉向"></div>
+    <canvas id="senses" aria-label="濕氣光暈與震動波紋" hidden></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <header class="heading"><span>五千萬年後</span><h1>石殻姆<small>棲地漫遊</small></h1></header>
+    <nav class="toolbar" aria-label="體驗選項">
+      <button id="view" aria-pressed="false">切換感知視角 <kbd>V</kbd></button>
+      <button id="sound" aria-pressed="false">開啟聲音</button>
+      <button id="pause" aria-label="暫停與操作說明">暫停 <kbd>Esc</kbd></button>
+    </nav>
+    <div id="view-caption" class="view-caption">第三人稱 · 看見棲地</div>
+    <section class="body-status" aria-label="身體狀態">
+      <div class="water-label"><span>體內的水</span><span><strong id="water">170</strong> mL</span></div>
+      <div class="water-track"><div id="water-fill"></div><i title="100 mL 休眠界線"></i></div>
+      <p id="condition" role="status">感受濕氣，慢慢前行。</p>
+    </section>
+    <p id="weather" class="weather">薄霧之中</p>
+    <p class="keys">WASD／方向鍵 移動 <span>·</span> 拖曳 轉向 <span>·</span> V 切換視角</p>
+    <div class="touch-pad" aria-label="觸控移動">
+      <button data-move="forward" aria-label="前進">前</button>
+      <button data-move="left" aria-label="向左">左</button>
+      <button data-move="back" aria-label="後退">後</button>
+      <button data-move="right" aria-label="向右">右</button>
+    </div>
+    <section id="welcome" class="veil" aria-labelledby="welcome-title">
+      <div class="welcome-inner"><span class="overline">森林地表的一小部分</span>
+        <h2 id="welcome-title">水在此暫留</h2>
+        <p>穿過碎片與縫隙，接近濕氣。<br>水分讓身體舒展，乾旱讓牠微縮。<br>沒有終點，雨會再來。</p>
+        <button id="enter" class="primary" disabled>正在準備棲地…</button>
+        <p class="help">WASD／方向鍵移動 · 拖曳轉向<br>V 切換第三人稱與感知視角</p>
+        <a href="./">回到觀察室</a>
+      </div>
+    </section>
+    <section id="pause-menu" class="veil" aria-labelledby="pause-title" hidden>
+      <div class="welcome-inner"><span class="overline">暫時停留</span><h2 id="pause-title">棲地已暫停</h2>
+        <p>接觸水窪或含水建材時會自動吸水。<br>感知視角以光暈指示濕氣方向，波紋轉譯震動。<br>休眠後約30秒開始下雨，補足水分便能再移動。</p>
+        <button id="resume" class="primary">繼續漫遊</button>
+        <details><summary>試玩選項</summary><button id="drought">體驗一次乾旱</button><button id="restart">重新開始</button><p>這是小區域試玩，完整十分鐘地圖與故事開場將後續接入。</p></details>
+        <a href="./">回到觀察室</a>
+      </div>
+    </section>
+    <div id="error" role="alert" hidden></div>
+  </main>
+  <script type="module" src="./exploration.mjs?v=20261224-contact5"></script>
+</body>
+</html>

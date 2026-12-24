@@ -1,0 +1,135 @@
+// 只計算畫面的承托與凹陷；不改動行為、水量或石頭的水平座標。
+import { stonePosition, BODY_FOOTPRINT } from './ecosystem.mjs?v=20261224-contact5';
+import {rockBounds,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261224-contact5';
+
+export const BODY_PROFILE = Object.freeze({ ...BODY_FOOTPRINT, height: 0.125, floor: 0.008 });
+const ease = t => { const p = Math.max(0, Math.min(1, t)); return p * p * (3 - 2 * p); };
+const dropStarts = new WeakMap();
+const frames=new WeakMap();
+
+export function bodyMetrics(world,a) {
+  const moving=Math.min(1,Math.max(0,a.speed??0)),load=world.stones.reduce((n,s)=>n+(s.carrier?.ownerId===a.id?s.size*s.size:0),0);
+  const stretch=1+moving*(.06+.015*Math.sin(world.time*2.3+a.id));
+  return {length:BODY_PROFILE.length*a.scale*stretch,width:BODY_PROFILE.width*a.scale/stretch,
+    height:BODY_PROFILE.height*a.scale*(1-Math.min(.12,load*.35)),floor:BODY_PROFILE.floor*a.scale};
+}
+function contactFrame(world) {
+  let frame=frames.get(world);
+  if (frame && frame.time===world.time && frame.revision===world.shellRevision) return frame;
+  frame={time:world.time,revision:world.shellRevision,agents:new Map()};
+  for (const a of world.agents) frame.agents.set(a.id,{metrics:bodyMetrics(world,a),loads:[]});
+  for (const s of world.stones) {
+    const owner=s.drop?.ownerId??s.grab?.ownerId??s.carrier?.ownerId,entry=frame.agents.get(owner);
+    if (entry) {const a=world.agents.find(a=>a.id===owner);entry.loads.push(shellLoad(s,a,stonePosition(world,s)));}
+  }
+  frames.set(world,frame);return frame;
+}
+export function membraneHeight(world,a,x,z,groundAt=()=>0) {
+  const entry=contactFrame(world).agents.get(a.id),m=entry.metrics,c=Math.cos(a.angle),s=Math.sin(a.angle);
+  const nx=((x-a.x)*c+(z-a.z)*s)/m.length,nz=(-(x-a.x)*s+(z-a.z)*c)/m.width;
+  const angle=Math.atan2(nz,nx),ripple=1+.047*Math.sin(angle*5)+.022*Math.sin(angle*9+.4);
+  const r2=(nx*nx+nz*nz)/(ripple*ripple);
+  if (r2>=1 || a.phase==='dormant') return groundAt(a.x,a.z);
+  let dent=0;
+  for (const load of entry.loads) dent=Math.max(dent,load.depth*Math.exp(-((x-load.x)**2+(z-load.z)**2)/(load.radius*load.radius)));
+  return groundAt(a.x,a.z)+m.floor+Math.max(0,m.height*Math.sqrt(1-r2)-dent);
+}
+export function stableStoneTarget(world,stone,groundAt=()=>0) {
+  const p=stonePosition(world,stone),bounds=rockBounds(stone),rest=groundAt(p.x,p.z)-bounds.bottom;
+  const owner=stone.drop?.ownerId??stone.grab?.ownerId??stone.carrier?.ownerId,a=world.agents.find(a=>a.id===owner);
+  let rotation=rockRotation(stone),y=rest,contact={x:p.x,y:groundAt(p.x,p.z),z:p.z},normal={x:0,y:1,z:0};
+  if (a && a.phase!=='dormant' && (stone.carrier || stone.grab)) {
+    const h=membraneHeight(world,a,p.x,p.z,groundAt),e=.008;
+    normal={x:-(membraneHeight(world,a,p.x+e,p.z,groundAt)-membraneHeight(world,a,p.x-e,p.z,groundAt))/(2*e),y:1,
+      z:-(membraneHeight(world,a,p.x,p.z+e,groundAt)-membraneHeight(world,a,p.x,p.z-e,groundAt))/(2*e)};
+    const length=Math.hypot(normal.x,1,normal.z);normal={x:normal.x/length,y:1/length,z:normal.z/length};
+    rotation=rockRotation(stone,normal,(stone.rotation??0)+a.angle);y=-Infinity;
+    for (const v of rotatedRockSamples(stone,rotation)) {
+      const surface=membraneHeight(world,a,p.x+v.x,p.z+v.z,groundAt),needed=surface-v.y;
+      if (needed>y) {y=needed;contact={x:p.x+v.x,y:surface,z:p.z+v.z};}
+    }
+    y=Math.max(rest,y);
+    if (stone.grab) {
+      const g=stone.grab,t=g.age/g.duration,from=g.from??stone;
+      const ground=groundAt(from.x,from.z)-bounds.bottom,high=Math.max(y,groundAt(a.x,a.z)+.38*a.scale-bounds.bottom);
+      if (t<.28) {y=ground;rotation=rockRotation(stone);}
+      else if (t<.42) {y=ground+(high-ground)*ease((t-.28)/.14);rotation=rockRotation(stone);}
+      else if (t<.74) y=high;
+      else if (t<.9) y=high+(y-high)*ease((t-.74)/.16);
+      if (t>=.42 && t<.74) rotation=rockRotation(stone).slerp(rotation,ease((t-.42)/.32));
+    }
+  }
+  if (stone.drop) {
+    const d=stone.drop,t=Math.min(1,d.age/d.landTime);
+    if (!dropStarts.has(d)) {
+      const held={...stone,drop:null};const start=stableStoneTarget(world,held,groundAt);
+      dropStarts.set(d,{y:start.y,rotation:start.rotation,high:Math.max(start.y,groundAt(a?.x??p.x,a?.z??p.z)+.42*(a?.scale??1)-bounds.bottom)});
+    }
+    const start=dropStarts.get(d),floor=groundAt(d.to.x,d.to.z)-bounds.bottom;
+    if (t<.22) y=start.y+(start.high-start.y)*ease(t/.22);
+    else if (t<.76) y=start.high;
+    else y=start.high+(floor-start.high)*ease((t-.76)/.24);
+    rotation=t<.76?start.rotation:start.rotation.clone().slerp(rockRotation(stone),ease((t-.76)/.24));
+    contact={x:p.x,y:groundAt(p.x,p.z),z:p.z};
+  }
+  return {x:p.x,y,z:p.z,rotation,normal,contact,halfHeight:(bounds.top-bounds.bottom)/2};
+}
+
+export function bodyHeightAt(agent, x, z) {
+  const s = agent.scale, dx = x - agent.x, dz = z - agent.z;
+  const localX = (dx * Math.cos(agent.angle) + dz * Math.sin(agent.angle)) / (BODY_PROFILE.length * s);
+  const localZ = (-dx * Math.sin(agent.angle) + dz * Math.cos(agent.angle)) / (BODY_PROFILE.width * s);
+  const profile = 1 - localX * localX - localZ * localZ;
+  return profile > 0 ? (BODY_PROFILE.floor + BODY_PROFILE.height * Math.sqrt(profile)) * s : 0;
+}
+
+export function shellLoad(stone, agent, position) {
+  const radius = Math.max(0.035, stone.size * 0.82);
+  let weight = stone.carrier ? 1 : 0;
+  if (stone.grab) weight = ease((stone.grab.age / stone.grab.duration - 0.68) / 0.32);
+  if (stone.drop) weight = 1 - ease(stone.drop.age / stone.drop.landTime);
+  return { x: position.x, z: position.z, radius,
+    depth: Math.min(0.022, 0.012 * stone.size / 0.18) * agent.scale * weight };
+}
+
+export function shellSupport(world, stone, p, groundAt = () => 0) {
+  if (world.stableShell) {
+    const owner=stone.drop?.ownerId??stone.grab?.ownerId??stone.carrier?.ownerId,a=world.agents.find(a=>a.id===owner);
+    const contact=p.contact??{x:p.x,z:p.z};
+    return {y:a?membraneHeight(world,a,contact.x,contact.z,groundAt):groundAt(p.x,p.z),depth:0,ownerId:owner,supported:!!a&&a.phase==='active'};
+  }
+  const owner = stone.drop?.ownerId ?? stone.grab?.ownerId ?? stone.carrier?.ownerId;
+  const a = world.agents.find(agent => agent.id === owner);
+  const ground = groundAt(p.x, p.z);
+  if (!a || a.phase === 'dormant') return { y: ground, depth: 0, ownerId: owner, supported: false };
+  // 從石頭底部與靠近本體的一側取樣，讓身體邊緣也能托住部分石底。
+  const dx = a.x - p.x, dz = a.z - p.z, distance = Math.hypot(dx, dz) || 1;
+  const inset = Math.min(stone.size * 0.55, distance);
+  const sample = { x: p.x + dx / distance * inset, z: p.z + dz / distance * inset };
+  const height = Math.max(bodyHeightAt(a, p.x, p.z), bodyHeightAt(a, sample.x, sample.z));
+  if (!height) return { y: ground, depth: 0, ownerId: owner, supported: false };
+  const load = shellLoad(stone, a, p);
+  const depression = load.depth * Math.exp(-inset * inset / (load.radius * load.radius));
+  return { y: groundAt(a.x, a.z) + height - depression, depth: depression, ownerId: owner, supported: true };
+}
+
+export function stoneRenderPose(world, stone, groundAt = () => 0) {
+  if (world.stableShell) return world.physicalPoses?.get(stone.id)??stableStoneTarget(world,stone,groundAt);
+  const p = stonePosition(world, stone), halfHeight = stone.size * 0.31;
+  const floor = groundAt(p.x, p.z), rest = floor + halfHeight * 0.79;
+  let y = rest;
+  if (stone.drop) {
+    const d = stone.drop, t = Math.max(0, Math.min(1, d.age / d.landTime));
+    if (!dropStarts.has(d)) dropStarts.set(d, shellSupport(world, stone, d.from, groundAt).y + halfHeight * 0.9);
+    const from = dropStarts.get(d);
+    const to = groundAt(d.to.x, d.to.z) + halfHeight * 0.79;
+    y = from + (to - from) * ease(t) + Math.sin(t * Math.PI) * 0.035;
+  } else if (stone.grab) {
+    const g = stone.grab, t = Math.max(0, Math.min(1, (g.age / g.duration - 0.42) / 0.58));
+    const support = shellSupport(world, stone, p, groundAt);
+    y = rest + (support.y + halfHeight * 0.9 - rest) * ease(t) + Math.sin(t * Math.PI) * 0.1;
+  } else if (stone.carrier) {
+    y = shellSupport(world, stone, p, groundAt).y + halfHeight * 0.9;
+  }
+  return { x: p.x, z: p.z, y, halfHeight };
+}
