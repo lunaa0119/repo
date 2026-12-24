@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261224-contact5';
+import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261224-release1';
 import { createTreeStem, createTreeRoot, crownSites } from './tree-form.mjs?v=20261223-canopy4';
 
 function mossTexture() {

@@ -1,7 +1,8 @@
 // 石殻姆的展示規則。mL 是水量帳本，畫面距離、速率與分裂容量不是實測值。
 // 原 simulation.mjs 保留為 10/22 的行為小實驗；本頁從這裡計算新的生命循環。
 import { createWorld as createOriginalWorld, bounds } from './simulation.mjs';
-import {anchorPosition,findShellSlot,slotFits,pushFromBelly} from './shell-layout.mjs?v=20261224-contact5';
+import {anchorPosition,findShellSlot,slotFits,pushFromBelly} from './shell-layout.mjs?v=20261224-release1';
+import {stoneWeight} from './stone-weight.mjs?v=20261224-release1';
 export { bounds };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const ACTIVE_WATER_ML = 100;
@@ -20,6 +21,7 @@ function collectUnderbody(world, a) {
   const cos = Math.cos(a.angle), sin = Math.sin(a.angle);
   for (const stone of world.stones) {
     if (stone.carrier || stone.grab || stone.drop || !underBody(a, stone.x, stone.z, stone.size * 0.85)) continue;
+    if (world.liquidBody) continue;
     if (world.stableShell) {if (!world.contactPhysics) pushFromBelly(world,a,stone);continue;}
     const dx = stone.x - a.x, dz = stone.z - a.z;
     let front = (dx * cos + dz * sin) / a.scale, side = (-dx * sin + dz * cos) / a.scale;
@@ -41,7 +43,12 @@ function makeAgent(id, x, z, angle, water, born = 0) {
 export function agentById(world, id = 0) { return world.agents.find(a => a.id === id); }
 function ownerId(stone) { return stone.carrier?.ownerId ?? stone.grab?.ownerId ?? stone.drop?.ownerId; }
 export function bodyScale(world, a) {
-  return a.phase === 'dormant' ? 0.12 : clamp(Math.cbrt(a.water / world.settings.capacity), 0.24, 1.12);
+  // 大小只讀取水量，活動／休眠及天氣不切換另一套尺寸。
+  // 此連續展示曲線保留滿水與初始外觀，缺水時逐漸收至小石子尺度。
+  const water=Math.max(0,a.water);
+  if (water<=ACTIVE_WATER_ML) return .04+.08*water/ACTIVE_WATER_ML;
+  const wet=clamp((water-ACTIVE_WATER_ML)/Math.max(1,world.settings.capacity-ACTIVE_WATER_ML),0,1);
+  return .12+.88*(-Math.expm1(-4*wet))/(-Math.expm1(-4));
 }
 export function totalWater(world) {
   return world.groundWater + world.atmosphere + world.agents.reduce((n, a) => n + a.water, 0)
@@ -176,12 +183,13 @@ function changePhase(world, a) {
       stone.carrier = null; stone.grab = null; stone.drop = null;
       stone.retract=null;
     }
-    lifeEvent(world, a, `個體 ${a.id + 1} 缺水，縮成小石子並保留少量石殼`);
+    lifeEvent(world, a, `個體 ${a.id + 1} 體內水分不足，停止移動並進入休眠`);
   } else lifeEvent(world, a, `個體 ${a.id + 1} 補足水分，恢復活動`);
 }
 function absorb(world, a, requested, reservoir) {
   const amount = Math.max(0, Math.min(requested, reservoir.water, world.settings.capacity - a.water));
   reservoir.water -= amount; a.water += amount; world.absorbed += amount;
+  world.habitat?.recordAbsorption?.(a,amount);
   return amount;
 }
 function stepWater(world, a, dt) {
@@ -265,7 +273,7 @@ function handleStones(world, a, distance, dt) {
       if (reaching < (world.stableShell?1:8) && !(world.stableShell&&placing) && front > -1.12 && (front / 1.65) ** 2 + (side / 1.15) ** 2 < 1) {
         const slot=world.stableShell?findShellSlot(world,a,stone):null;
         if (world.stableShell && !slot) continue;
-        stone.grab = { ownerId: a.id, age: 0, duration: world.stableShell?2.15:1.65, side: clamp(side, -0.52, 0.52),
+        stone.grab = { ownerId: a.id, age: 0, duration: world.liquidBody?stoneWeight(stone).grab:world.stableShell?2.15:1.65, side: clamp(side, -0.52, 0.52),
           anchorFront: clamp(front * 0.5, -0.45, 0.43),
           targetFront: clamp(front * 0.45, -0.55, 0.58), targetSide: clamp(side * 0.42, -0.25, 0.25),
           ...(slot?{anchor:slot,from:{x:stone.x,z:stone.z},contactFraction:.28}: {}) };
@@ -278,7 +286,8 @@ function handleStones(world, a, distance, dt) {
     if (stone.water > 0) absorb(world, a, 5 * dt, stone);
     if (c.progress >= 1 || (c.anchor && !slotFits(world,a,stone,c.anchor,false))) {
       if (world.stableShell && (placing||reaching>0)) continue;
-      stone.drop = { ownerId: a.id, age: 0, landTime: world.stableShell?1.55:1.15, duration: world.stableShell?2.05:1.85, side: c.side,
+      const landTime=world.liquidBody?stoneWeight(stone).land:world.stableShell?1.55:1.15;
+      stone.drop = { ownerId: a.id, age: 0, landTime, duration: landTime+(world.stableShell ? .5 : .7), side: c.side,
         from: stonePosition(world, stone),
         to: { x: a.x - f.x * 1.48 * scale - f.z * c.side * scale,
           z: a.z - f.z * 1.48 * scale + f.x * c.side * scale },liftThenMove:!!world.stableShell };

@@ -1,0 +1,34 @@
+{
+  "height" : 720,
+  "width" : 1280,
+  "subtitleTracks" : 0,
+  "duration" : 14,
+  "nominalFrameRate" : 30,
+  "decodedFrames" : [
+    {
+      "requested" : 0,
+      "actual" : 0
+    },
+    {
+      "requested" : 3,
+      "actual" : 3
+    },
+    {
+      "requested" : 5.5999999999999996,
+      "actual" : 5.5999999999999996
+    },
+    {
+      "requested" : 8.5,
+      "actual" : 8.5
+    },
+    {
+      "requested" : 11,
+      "actual" : 11
+    },
+    {
+      "requested" : 13,
+      "actual" : 13
+    }
+  ],
+  "audioTracks" : 0
+}

@@ -1,39 +1,51 @@
-// 光暈與波紋是給玩家理解感濕／感振的轉譯，不是生物的視覺。
-export function drawSenses(canvas, session, yaw, reducedMotion = false) {
-  const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
-  const a = session.world.agent, time = session.world.time, cx = w * 0.5, cy = h * 0.52;
-  const radius = Math.min(w, h) * 0.33;
-  ctx.fillStyle = '#080e14'; ctx.fillRect(0, 0, w, h);
-  ctx.globalCompositeOperation = 'screen';
-  // 只抽樣附近的濕度場；不讀取水窪或建築幾何來繪製輪廓。
-  for (let i = 0; i < 32; i++) {
-    const angle = i / 32 * Math.PI * 2, heading = yaw + angle;
-    const near = session.humidityAt(session.world, a.x + Math.cos(heading) * 2.5, a.z + Math.sin(heading) * 2.5);
-    const far = session.humidityAt(session.world, a.x + Math.cos(heading) * 5.5, a.z + Math.sin(heading) * 5.5);
-    const wet = Math.max(0, (near * 0.6 + far * 0.4 - 0.15) / 0.85);
-    const breathe = reducedMotion ? 1 : 0.94 + Math.sin(time * 0.5 + angle * 3) * 0.06;
-    const x = cx + Math.sin(angle) * radius * 1.05, y = cy - Math.cos(angle) * radius * 0.72;
-    const size = radius * (0.35 + wet * 0.5) * breathe;
-    const gradient = ctx.createRadialGradient(x, y, 0, x, y, size);
-    gradient.addColorStop(0, `rgba(92,163,145,${wet * 0.055})`);
-    gradient.addColorStop(0.5, `rgba(56,101,110,${wet * 0.045})`); gradient.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = gradient; ctx.fillRect(x - size, y - size, size * 2, size * 2);
+import {humiditySignals,relativeSignal} from './perception-control.mjs?v=20261224-release1';
+
+// 玩家介面的感知轉譯；只讀濕度與已發生的接觸／震動，沒有隱藏地圖輪廓。
+export function drawSenses(canvas,session,yaw,reducedMotion=false) {
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,a=session.world.agent,time=session.world.time;
+  const cx=w*.5,cy=h*.56,r=Math.min(w,h)*.34,unit=Math.max(.7,w/1200),field=humiditySignals(session,yaw);
+  ctx.fillStyle='#060c12';ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation='screen';
+  for (const b of field.bins) {
+    const x=cx+Math.sin(b.angle)*r*.98,y=cy-Math.cos(b.angle)*r*.88;
+    const size=r*(.22+b.strength*.20),g=ctx.createRadialGradient(x,y,0,x,y,size);
+    const alpha=b.strength*.29+field.ambient*.012;
+    g.addColorStop(0,`rgba(101,202,161,${alpha})`);g.addColorStop(.55,`rgba(65,148,135,${alpha*.5})`);g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g;ctx.fillRect(x-size,y-size,size*2,size*2);
   }
   for (const pulse of session.pulses) {
-    const dx = pulse.x - a.x, dz = pulse.z - a.z, distance = Math.hypot(dx, dz);
-    if (distance > 13) continue;
-    const age = time - pulse.born, relative = Math.atan2(dz, dx) - yaw;
-    const strength = pulse.strength * (1 - distance / 13) * Math.max(0, 1 - age / 3);
-    const x = cx + Math.sin(relative) * radius * 1.05, y = cy - Math.cos(relative) * radius * 0.72;
-    ctx.strokeStyle = `rgba(198,166,211,${strength * 0.7})`; ctx.lineWidth = Math.max(1, w / 1100);
-    for (let ring = 0; ring < 3; ring++) {
-      const r = radius * (0.04 + age * 0.17 + ring * 0.07);
-      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.55, relative * 0.15, 0, Math.PI * 2); ctx.stroke();
+    const signal=relativeSignal(pulse,a,yaw),age=time-pulse.born;
+    if (signal.distance>13||age<0||age>3) continue;
+    const strength=pulse.strength*(1-signal.distance/13)*(1-age/3);
+    const x=cx+Math.sin(signal.angle)*r*.94,y=cy-Math.cos(signal.angle)*r*.83;
+    ctx.strokeStyle=`rgba(209,166,238,${strength*.9})`;ctx.lineWidth=1.6*unit;
+    for(let j=0;j<3;j++) {
+      const radius=r*(.035+(reducedMotion?.12:age*.11)+j*.045);
+      ctx.beginPath();ctx.ellipse(x,y,radius,radius*.6,0,0,Math.PI*2);ctx.stroke();
     }
   }
-  ctx.globalCompositeOperation = 'source-over';
-  // 身體的水量只改變內部光感，沒有地圖、透視輪廓或隔空辨物。
-  const body = ctx.createRadialGradient(cx, h * 0.9, 0, cx, h * 0.9, radius * 0.8);
-  body.addColorStop(0, `rgba(166,151,186,${a.water / 260 * 0.14})`); body.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = body; ctx.fillRect(0, 0, w, h);
+  const touching=session.touch,age=touching?time-touching.born:Infinity;
+  if (age<.65) {
+    const {angle}=relativeSignal(touching,a,yaw);
+    ctx.strokeStyle=`rgba(240,184,114,${(1-age/.65)*.85})`;ctx.lineWidth=12*unit;
+    ctx.beginPath();ctx.arc(cx,cy,r*.27,angle-Math.PI/2-.44,angle-Math.PI/2+.44);ctx.stroke();
+  }
+  const drinking=time-(session.lastDrinkAt??-Infinity)<.5;
+  if (drinking) {
+    const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,r*.32);
+    glow.addColorStop(0,'rgba(152,231,189,.2)');glow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=glow;
+    ctx.fillRect(cx-r*.32,cy-r*.32,r*.64,r*.64);
+  }
+  ctx.globalCompositeOperation='source-over';
+  ctx.strokeStyle=drinking?'#a8dfbc':'#718690';ctx.lineWidth=1.3*unit;
+  ctx.beginPath();ctx.ellipse(cx,cy,r*.10,r*.065,0,0,Math.PI*2);ctx.stroke();
+  // 這些固定標記表示玩家的朝向，並非眼睛看見的物件。
+  ctx.fillStyle='#a2b6b9';ctx.beginPath();ctx.moveTo(cx,cy-r*.43);ctx.lineTo(cx-r*.023,cy-r*.37);ctx.lineTo(cx+r*.023,cy-r*.37);ctx.closePath();ctx.fill();
+  ctx.font=`${Math.max(12,w*.011)}px GenWanMin,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#85979d';
+  ctx.fillText('前方',cx,cy-r*1.16);ctx.fillText('左',cx-r*1.22,cy);ctx.fillText('右',cx+r*1.22,cy);
+  ctx.fillStyle='#4f6671';ctx.fillText('後方',cx,cy+r*1.05);
+  if (a.speed>.01&&!reducedMotion) {
+    ctx.fillStyle='rgba(145,177,178,.25)';
+    for(let i=0;i<8;i++) {const phase=(a.distance*1.7+i/8)%1;
+      ctx.fillRect(cx+Math.sin(i*2.4)*r*.19,cy+r*(.17+phase*.4),unit,unit*3);}
+  }
 }

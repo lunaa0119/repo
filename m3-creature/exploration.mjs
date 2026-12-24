@@ -1,14 +1,18 @@
-import { ExplorationSession } from './exploration-world.mjs?v=20261224-contact5';
-import { createExplorationVisual } from './exploration-visual.mjs?v=20261224-contact5';
-import { drawSenses } from './exploration-senses.mjs?v=20261223-forest2';
-import { createSoundscape } from './soundscape.mjs?v=20261224-contact5';
-import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261224-contact5';
+import { ExplorationSession } from './exploration-world.mjs?v=20261224-release1';
+import { createExplorationVisual } from './exploration-visual.mjs?v=20261224-release1';
+import { drawSenses } from './exploration-senses.mjs?v=20261224-release1';
+import { createSoundscape } from './soundscape.mjs?v=20261224-release1';
+import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261224-release1';
+import {steeringInput,relativeSignal,directionLabel} from './perception-control.mjs?v=20261224-release1';
 
 const $ = id => document.getElementById(id), stage = $('landscape'), senses = $('senses');
 function fail(error) { $('error').hidden = false; $('error').textContent = `棲地未能正常載入：${error?.message ?? error}。請重新開啟此頁。`; }
 addEventListener('error', event => fail(event.error ?? event.message));
 addEventListener('unhandledrejection', event => fail(event.reason));
-let session = new ExplorationSession(), visual, started = false, paused = true, sensory = false;
+const practice=new URLSearchParams(location.search).get('mode')==='practice';
+const fromIntro=new URLSearchParams(location.search).get('from')==='intro';
+const makeSession=()=>new ExplorationSession(415,{practice});
+let session = makeSession(), visual, started = false, paused = true, sensory = false;
 let physics;
 let yaw = session.world.agent.angle, pitch = 0.25, last = performance.now(), accumulator = 0;
 const keys = new Set(), touches = new Set(); let drag = null;
@@ -29,12 +33,13 @@ function pause(next) {
   $('pause-menu').hidden = !next; syncSound();
   if (next) $('resume').focus(); else stage.focus({ preventScroll: true });
 }
-function toggleView() {
-  sensory = !sensory; senses.hidden = !sensory;
+function toggleView(next=!sensory) {
+  sensory = typeof next==='boolean'?next:!sensory; senses.hidden = !sensory;
   stage.style.opacity = sensory ? '0' : '1';
   $('view').setAttribute('aria-pressed', String(sensory));
   $('view').textContent = sensory ? '切換第三人稱 · V' : '切換感知視角 · V';
-  $('view-caption').textContent = sensory ? '感知視角 · 光暈是濕氣，波紋是震動' : '第三人稱 · 看見棲地';
+  $('view-caption').textContent = sensory ? '感知視角 · 上方永遠是前方' : '第三人稱 · 看見棲地';
+  $('sense-legend').hidden=!sensory;
 }
 $('view').onclick = toggleView;
 $('enter').onclick = () => {
@@ -46,7 +51,7 @@ $('sound').onclick = () => { syncSound(); sound.setEnabled($('sound').getAttribu
 $('drought').onclick = () => { session.startDrought(); pause(false); };
 $('restart').onclick = () => {
   physics?.dispose();
-  session = new ExplorationSession(); yaw = session.world.agent.angle; pitch = 0.25;
+  session = makeSession(); yaw = session.world.agent.angle; pitch = 0.25;
   physics=new ContactPhysics(session.world);
   visual.reset(); pause(false);
 };
@@ -71,7 +76,7 @@ $('experience').addEventListener('pointerdown', event => {
 stage.addEventListener('pointermove', event => {
   if (!drag || drag.id !== event.pointerId) return;
   yaw += (event.clientX - drag.x) * 0.005;
-  pitch = Math.max(-0.9, Math.min(0.85, pitch + (event.clientY - drag.y) * 0.004));
+  if(!sensory) pitch = Math.max(-0.9, Math.min(0.85, pitch + (event.clientY - drag.y) * 0.004));
   drag.x = event.clientX; drag.y = event.clientY;
 });
 for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(event, () => { drag = null; });
@@ -82,13 +87,12 @@ for (const button of document.querySelectorAll('[data-move]')) {
   };
   for (const event of ['pointerup','pointercancel','lostpointercapture']) button.addEventListener(event, () => touches.delete(button.dataset.move));
 }
-function input() {
-  const forward = Number(keys.has('KeyW') || keys.has('ArrowUp') || touches.has('forward'))
-    - Number(keys.has('KeyS') || keys.has('ArrowDown') || touches.has('back'));
-  const right = Number(keys.has('KeyD') || keys.has('ArrowRight') || touches.has('right'))
-    - Number(keys.has('KeyA') || keys.has('ArrowLeft') || touches.has('left'));
-  return { x: Math.cos(yaw) * forward - Math.sin(yaw) * right,
-    z: Math.sin(yaw) * forward + Math.cos(yaw) * right };
+function input(dt) {
+  const controls={forward:keys.has('KeyW')||keys.has('ArrowUp')||touches.has('forward'),
+    back:keys.has('KeyS')||keys.has('ArrowDown')||touches.has('back'),
+    right:keys.has('KeyD')||keys.has('ArrowRight')||touches.has('right'),
+    left:keys.has('KeyA')||keys.has('ArrowLeft')||touches.has('left')};
+  const result=steeringInput(controls,yaw,dt);yaw=result.yaw;return result.input;
 }
 function resize() {
   const ratio = Math.min(devicePixelRatio || 1, innerWidth <= 760 ? 1.75 : 2);
@@ -110,13 +114,20 @@ function hud() {
     : s.humidity > 0.55 ? '附近的濕氣變濃了。' : '感受濕氣，慢慢前行。';
   $('weather').textContent = s.weather === 'rain' ? '降雨 · 水回到地表' : s.weather === 'drought' ? '乾旱 · 空氣正在變乾' : '紫霧之中';
   $('experience').dataset.phase = s.phase;
+  if(s.phase==='active') {
+    const w=session.world,recent=session.pulses.findLast(p=>p.strength>.4&&w.time-p.born<1.6);
+    if(session.touch&&w.time-session.touch.born<.6) $('condition').textContent=`${directionLabel(relativeSignal(session.touch,w.agent,yaw).angle)}碰到建材，試著轉身。`;
+    else if(w.time-session.lastDrinkAt<.35) $('condition').textContent='正在吸水，身體慢慢舒展。';
+    else if(sensory&&recent) $('condition').textContent=`${directionLabel(relativeSignal(recent,w.agent,yaw).angle)}傳來震動。`;
+  }
 }
 function tick(now) {
   const dt = Math.min((now - last) / 1000, 0.1); last = now;
   if (!paused && started) {
     accumulator += dt;
     while (accumulator >= 1 / 30) {
-      session.step(1 / 30, input()); physics.step(1/30);sound.step(session.world); accumulator -= 1 / 30;
+      session.step(1 / 30, input(1/30)); physics.step(1/30);sound.step(session.world);
+      sound.vibrations(session.pulses,session.world.agent,yaw,session.world.time);accumulator -= 1 / 30;
     }
   }
   if (sensory) drawSenses(senses, session, yaw, reducedMotion);
@@ -129,7 +140,17 @@ function tick(now) {
   try {
     await initContactPhysics();physics=new ContactPhysics(session.world);
     visual = createExplorationVisual(stage, session, fail); resize(); hud();
-    $('enter').disabled = false; $('enter').textContent = '進入棲地';
+    toggleView(practice);
+    if(practice) {
+      document.title='石殻姆 · 感知試走';
+      document.querySelector('h1 small').textContent='感知試走';$('welcome-title').textContent='循著濕氣前行';
+      document.querySelector('#welcome .overline').textContent='濕氣・碰觸・震動';
+      $('welcome-copy').innerHTML='一處水、一段建材、一個震動來源。<br>先感受方向，再試著前進。<br>沒有指定順序，也沒有終點。';
+      $('area-link').href='./exploration.html';$('area-link').textContent='前往完整棲地';
+      $('world-link').href='./exploration.html';$('world-link').textContent='探索完整棲地';
+    }
+    $('enter').disabled = false; $('enter').textContent = practice?'開始感知試走':'進入棲地';
+    if(fromIntro) $('enter').click();
     last = performance.now(); requestAnimationFrame(tick);
   } catch (error) { fail(error); }
 })();

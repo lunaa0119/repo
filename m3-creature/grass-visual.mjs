@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { underBody } from './ecosystem.mjs?v=20261224-contact5';
-import { grain, relief, groundHeight } from './surface-detail.mjs?v=20261224-contact5';
+import { underBody } from './ecosystem.mjs?v=20261224-release1';
+import { grain, relief, groundHeight } from './surface-detail.mjs?v=20261224-release1';
 
 // 小草只作為環境視覺；不新增食物來源、物種或水量規則。
 export function createGrass(scene, initialWorld) {
