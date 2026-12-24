@@ -15,7 +15,7 @@ export function createContactTracker() {
     for (const stone of world.stones) {
       const action = stone.grab ?? stone.drop;
       if (!action || seen.has(action)) continue;
-      const contactTime = stone.grab ? action.duration * 0.42 : action.landTime;
+      const contactTime = stone.grab ? action.duration * (action.contactFraction??0.42) : action.landTime;
       if (action.age >= contactTime) { seen.add(action); count++; }
     }
     return count;
@@ -28,10 +28,10 @@ export function soundActivity(world, { paused = false, hidden = false, recording
     crawl: !blocked && world.agents.some(a => a.phase === 'active' && a.speed > 0) };
 }
 
-export function createSoundscape({ onStatus = () => {} } = {}) {
+export function createSoundscape({ onStatus = () => {}, surfaceResponse = false } = {}) {
   const levels = { ...SOUND_LEVELS }, loops = {};
   const contacts = createContactTracker();
-  let context, stoneBuffer, loading, enabled = false, tap = null;
+  let context, stoneBuffer, loading, enabled = false, tap = null, surfaceWetness = 0, surfaceFilter;
   let activity = { blocked: false, rain: false, crawl: false }, previous = '';
 
   function fail() {
@@ -48,7 +48,12 @@ export function createSoundscape({ onStatus = () => {} } = {}) {
       media.crossOrigin = 'anonymous'; media.src = urls[name].href;
       media.loop = true; media.preload = 'none'; media.volume = 1;
       const gain = context.createGain(); gain.gain.value = 0;
-      context.createMediaElementSource(media).connect(gain).connect(context.destination);
+      const source = context.createMediaElementSource(media);
+      if (name === 'crawl' && surfaceResponse && context.createBiquadFilter) {
+        surfaceFilter = context.createBiquadFilter(); surfaceFilter.type = 'lowpass'; surfaceFilter.Q.value = 0.45;
+        surfaceFilter.frequency.value = 6200 - surfaceWetness * 4200;
+        source.connect(surfaceFilter).connect(gain).connect(context.destination);
+      } else source.connect(gain).connect(context.destination);
       media.addEventListener('error', fail);
       loops[name] = { media, gain };
     }
@@ -108,6 +113,12 @@ export function createSoundscape({ onStatus = () => {} } = {}) {
       levels[name] = Math.max(0, Math.min(1, Number(value) || 0));
       if (name === 'stone' && tap) tap.gain.gain.setValueAtTime(levels.stone, context.currentTime);
       apply();
+    },
+    setSurfaceWetness(value) {
+      const next = Math.max(0, Math.min(1, Number(value) || 0));
+      if (Math.abs(next - surfaceWetness) < 0.015) return;
+      surfaceWetness = next;
+      surfaceFilter?.frequency.setTargetAtTime(6200 - next * 4200, context.currentTime, 0.3);
     },
     update(world, flags) { activity = soundActivity(world, flags); apply(); },
     step(world) { if (contacts(world)) this.knock(); },

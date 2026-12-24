@@ -1,0 +1,47 @@
+import {rockRadius} from './stone-shape.mjs?v=20261224-contact5';
+
+export function anchorPosition(agent,anchor) {
+  const c=Math.cos(agent.angle),s=Math.sin(agent.angle);
+  return {x:agent.x+c*anchor.front-s*anchor.side,z:agent.z+s*anchor.front+c*anchor.side,y:.12};
+}
+export function slotFits(world,agent,stone,slot,checkNeighbours=true,neighbours=world.stones) {
+  const r=rockRadius(stone)+.006,l=.82*agent.scale-r,w=.445*agent.scale-r;
+  if (l<=0 || w<=0 || (slot.front/l)**2+(slot.side/w)**2>1) return false;
+  if (!checkNeighbours) return true;
+  return !neighbours.some(other=>{
+    if (other===stone || other.drop) return false;
+    const state=other.grab??other.carrier;
+    if (state?.ownerId!==agent.id || !state.anchor) return false;
+    return Math.hypot(slot.front-state.anchor.front,slot.side-state.anchor.side)<r+rockRadius(other)+.006;
+  });
+}
+export function findShellSlot(world,agent,stone) {
+  const neighbours=world.stones.filter(other=>(other.grab??other.carrier)?.ownerId===agent.id && !other.drop);
+  for (let i=0;i<140;i++) {
+    const r=Math.sqrt(i/139),angle=i*2.399963229728653;
+    const slot={front:Math.cos(angle)*r*.78*agent.scale,side:Math.sin(angle)*r*.40*agent.scale};
+    if (slotFits(world,agent,stone,slot,true,neighbours)) return slot;
+  }
+  return null;
+}
+export function pushFromBelly(world,agent,stone) {
+  const c=Math.cos(agent.angle),s=Math.sin(agent.angle),dx=stone.x-agent.x,dz=stone.z-agent.z;
+  let f=dx*c+dz*s,side=-dx*s+dz*c;
+  if (Math.hypot(f,side)<.001) side=stone.id%2?.01:-.01;
+  const l=.87*agent.scale+rockRadius(stone)+.04,w=.49*agent.scale+rockRadius(stone)+.04;
+  const radius=Math.hypot(f/l,side/w);f/=radius;side/=radius;
+  const x=agent.x+c*f-s*side,z=agent.z+s*f+c*side;
+  if (!world.habitat || world.habitat.walkable(x,z,rockRadius(stone))) {stone.x=x;stone.z=z;}
+}
+
+export class StoneGrid {
+  constructor(cell=.7) {this.cell=cell;this.cells=new Map();}
+  key(x,z) {return `${Math.floor(x/this.cell)},${Math.floor(z/this.cell)}`;}
+  add(stone) {const key=this.key(stone.x,stone.z);if (!this.cells.has(key)) this.cells.set(key,[]);this.cells.get(key).push(stone);}
+  neighbours(x,z) {
+    const cx=Math.floor(x/this.cell),cz=Math.floor(z/this.cell),result=[];
+    for (let i=cx-1;i<=cx+1;i++) for (let j=cz-1;j<=cz+1;j++) result.push(...this.cells.get(`${i},${j}`)??[]);
+    return result;
+  }
+  clearAt(stone,x,z) {const r=rockRadius(stone);return !this.neighbours(x,z).some(s=>Math.hypot(s.x-x,s.z-z)<rockRadius(s)+r+.008);}
+}

@@ -1,0 +1,296 @@
+import * as T from 'three';
+import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261224-contact5';
+import { createTreeStem, createTreeRoot, crownSites } from './tree-form.mjs?v=20261223-canopy4';
+
+function mossTexture() {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext('2d'), image = ctx.createImageData(256, 256);
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+    const at = (y * 256 + x) * 4, u = x / 256, v = y / 256;
+    const n = noise(u * 14, v * 14, 612), edge = noise(u * 7, v * 7, 725);
+    const radius = Math.hypot((u - 0.5) * 2, (v - 0.5) * 2);
+    const alpha = Math.max(0, Math.min(1, (0.88 + edge * 0.25 - radius) * 5)) * (0.3 + n * 0.7);
+    image.data.set([49 + n * 34, 65 + n * 38, 37 + n * 24, alpha * 255], at);
+  }
+  ctx.putImageData(image, 0, 0);
+  const texture = new T.CanvasTexture(canvas); texture.colorSpace = T.SRGBColorSpace;
+  return texture;
+}
+
+export function createHabitatFinish(scene, session, renderer) {
+  const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  const concrete = new T.MeshStandardMaterial({ ...createSurfaceMaps('concrete', anisotropy),
+    color: '#c6c9bd', roughness: 0.95, bumpScale: 0.012 });
+  const rust = new T.MeshStandardMaterial({ color: '#574437', roughness: 0.93 });
+  const crackMaterial = new T.MeshStandardMaterial({ color: '#292a25', roughness: 1 });
+  const moss = new T.MeshStandardMaterial({ map: mossTexture(), transparent: true, alphaTest: 0.12,
+    roughness: 1, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+  const aggregate = new T.MeshStandardMaterial({ color: '#888d81', roughness: 1 });
+  const blockers = [], dummy = new T.Object3D();
+  // 邊角缺損、磨圓、部分埋入地面的殘片；與通行邊界使用相同位置與角度。
+  session.fragments.forEach((p, i) => {
+    const group = new T.Group(); group.position.set(p.x, p.bottom ?? -0.12, p.z); group.rotation.y = -p.angle;
+    const shape = new T.Shape();
+    const outline = [[-.46,-.43],[-.27,-.48],[.36,-.48],[.47,-.28],[.46,.29],[.3,.47],[-.35,.46],[-.47,.24]];
+    outline.forEach(([x,z], j) => {
+      const px = x * p.w * (0.97 + grain(i,j,5) * 0.03), pz = -z * p.d;
+      if (j) shape.lineTo(px, pz); else shape.moveTo(px, pz);
+    }); shape.closePath();
+    const geo = new T.ExtrudeGeometry(shape, { depth: p.h, steps: 1, bevelEnabled: true,
+      bevelSize: Math.min(0.07, p.d * 0.045), bevelThickness: 0.055, bevelSegments: 4, curveSegments: 4 });
+    geo.rotateX(-Math.PI / 2); geo.computeVertexNormals();
+    const slab = new T.Mesh(geo, concrete); slab.castShadow = slab.receiveShadow = true;
+    group.add(slab); blockers.push(slab);
+    const embedded = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), aggregate, 30);
+    for (let j = 0; j < 30; j++) {
+      const x = (grain(i,j,17) - 0.5) * p.w * 0.82, z = (grain(i,j,18) - 0.5) * p.d * 0.7;
+      dummy.position.set(x, p.h - 0.01, z); dummy.rotation.set(j, i, j * 0.7);
+      const size = 0.025 + grain(i,j,19) * 0.035;
+      dummy.scale.set(size, size * 0.5, size); dummy.updateMatrix(); embedded.setMatrixAt(j, dummy.matrix);
+    } embedded.receiveShadow = true; group.add(embedded);
+    for (let j = 0; j < 3; j++) {
+      const points = [];
+      const start = (grain(i,j,21) - 0.5) * p.w * 0.65;
+      for (let k = 0; k <= 9; k++) points.push(new T.Vector3(start + (grain(i,k+j*12,24) - 0.5) * 0.25,
+        p.h + 0.003, (k / 9 - 0.5) * p.d * 0.85));
+      const crack = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), 28, 0.005, 4, false), crackMaterial);
+      group.add(crack);
+    }
+    for (let j = 0; j < 5; j++) {
+      const x = (j / 4 - 0.5) * p.w * 0.8;
+      const points = [new T.Vector3(x, p.h * 0.65, -p.d * 0.25), new T.Vector3(x + 0.08, p.h * 0.67, -p.d * 0.65),
+        new T.Vector3(x + 0.18, p.h * 0.83, -p.d * 0.8), new T.Vector3(x + 0.4, p.h * 0.91, -p.d * 0.88)];
+      const rebar = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), 24, 0.019, 10, false), rust);
+      rebar.castShadow = true; group.add(rebar);
+      const patch = new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI / 2), moss);
+      patch.position.set(x, p.h + 0.01, (grain(i,j,23) - 0.5) * p.d * 0.5);
+      patch.rotation.y = j * 0.7; patch.scale.set(0.6 + grain(i,j,28) * 1.1, 1, 0.4 + grain(i,j,29) * 0.7);
+      patch.receiveShadow = true; group.add(patch);
+    }
+    scene.add(group);
+  });
+  for (const p of session.obstacles.filter(p => p.post)) {
+    const post = new T.Mesh(new T.CylinderGeometry(p.w * 0.4, p.w * 0.46, p.h, 16), concrete);
+    post.position.set(p.x, p.h / 2, p.z); post.castShadow = post.receiveShadow = true; scene.add(post); blockers.push(post);
+  }
+  const barkMaps = createSurfaceMaps('bark', anisotropy);
+  for (const map of Object.values(barkMaps)) map.repeat.set(2, 3);
+  const bark = new T.MeshStandardMaterial({ ...barkMaps, color: '#b5b29b', roughness: 0.98, bumpScale: 0.045 });
+  const trunkForms=Array.from({length:3},(_,i)=>createTreeStem(i));
+  const forest=session.trees, treeFrames=new Map();
+  const backdropTrees=Array.from({length:62},(_,i)=>{
+    const angle=i/62*Math.PI*2;
+    return {x:Math.cos(angle)*(session.bounds.x+2),z:Math.sin(angle)*(session.bounds.z+2),
+      radius:1.3+grain(i,62)*.25,height:13+grain(i,63)*3,angle:i*1.7};
+  });
+  const allTrees=[...backdropTrees,...forest];
+  function batchTrunks(trees,collidable) {
+    const meshes=trunkForms.map((g,v)=>new T.InstancedMesh(g,bark,Math.max(0,Math.ceil((trees.length-v)/3))));
+    trees.forEach((tree,i)=>{
+      const variant=i%3;
+      dummy.position.set(tree.x,groundHeight(tree.x,tree.z)+tree.height/2-.10,tree.z);
+      dummy.rotation.set(0,tree.angle,0); dummy.scale.set(tree.radius/1.6,tree.height/13,tree.radius/1.6);
+      dummy.updateMatrix(); meshes[variant].setMatrixAt(Math.floor(i/3),dummy.matrix);
+      treeFrames.set(tree,{matrix:dummy.matrix.clone(),variant,canopyLeaves:collidable?12:7});
+    });
+    for (const mesh of meshes) {
+      mesh.castShadow=mesh.receiveShadow=true; scene.add(mesh);
+      if (collidable) blockers.push(mesh);
+    }
+  }
+  batchTrunks(backdropTrees,false); batchTrunks(forest,true);
+  const roots=new T.InstancedMesh(createTreeRoot(),bark,allTrees.length*5);
+  const rootMoss=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),moss,allTrees.length*3);
+  allTrees.forEach((tree,i)=>{
+    for (let j=0;j<5;j++) {
+      dummy.position.set(tree.x,groundHeight(tree.x,tree.z)-.025,tree.z);
+      dummy.rotation.set(0,tree.angle+j*Math.PI*2/5+(grain(i,j,64)-.5)*.35,0);
+      const scale=tree.radius/.9;
+      dummy.scale.set(scale*(.8+grain(i,j,65)*.35),scale,scale); dummy.updateMatrix(); roots.setMatrixAt(i*5+j,dummy.matrix);
+      if (j<3) {
+        const angle=tree.angle+j*Math.PI*2/3, radius=tree.radius+.35;
+        const x=tree.x+Math.cos(angle)*radius,z=tree.z+Math.sin(angle)*radius;
+        dummy.position.set(x,groundHeight(x,z)+.003,z); dummy.rotation.set(0,angle,0);
+        dummy.scale.set(.6+tree.radius,1,.5+tree.radius*.55); dummy.updateMatrix(); rootMoss.setMatrixAt(i*3+j,dummy.matrix);
+      }
+    }
+  });
+  roots.receiveShadow=rootMoss.receiveShadow=true; scene.add(roots,rootMoss);
+
+  const leaves = new T.BufferGeometry(), vertices = [], colors = [], uv = [], indices = [];
+  for (let j = 0; j <= 16; j++) {
+    const t = j / 16, width = 0.18 * Math.pow(Math.sin(t * Math.PI), 0.8) + 0.001;
+    for (const side of [-1,0,1]) {
+      vertices.push(side * width, Math.sin(t * Math.PI) * 0.15 + t * t * 0.35 + (1-Math.abs(side))*0.024, t * 1.25);
+      colors.push(0.68 + t * 0.16, 0.74 + t * 0.2, 0.55 + t * 0.16); uv.push((side+1)/2,t);
+    }
+    if (j < 16) for (let k = 0; k < 2; k++) { const at = j * 3 + k; indices.push(at,at+1,at+3,at+1,at+4,at+3); }
+  }
+  leaves.setAttribute('position', new T.Float32BufferAttribute(vertices,3)); leaves.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  leaves.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); leaves.setIndex(indices); leaves.computeVertexNormals();
+  const leafMaterial = new T.MeshStandardMaterial({ color: '#687d4f', vertexColors:true, side:T.DoubleSide, roughness:0.7 });
+  const positions = [];
+  for (let i = 0; i < 1600 && positions.length < 370; i++) {
+    const x = (grain(i,40)-0.5) * (session.bounds.x*2-2), z = (grain(i,41)-0.5) * (session.bounds.z*2-2);
+    const wet = session.humidityAt(session.world,x,z);
+    const woodland = forest.some(t => Math.hypot(t.x-x,t.z-z)<3.6);
+    if (grain(i,42) > 0.1 + wet*0.75 + (woodland ? 0.2 : 0) || !session.walkable(x,z,0.4)) continue;
+    positions.push({x,z,wet,seed:i});
+  }
+  const plants = new T.InstancedMesh(leaves,leafMaterial,positions.length*7);
+  plants.receiveShadow = plants.castShadow = true;
+  const groundMoss = new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),moss,positions.length);
+  groundMoss.receiveShadow = true;
+  positions.forEach((p,i) => {
+    for (let j = 0; j < 7; j++) {
+      dummy.position.set(p.x,groundHeight(p.x,p.z),p.z); dummy.rotation.set(-0.08-grain(p.seed,j,47)*0.22,j*Math.PI*2/7+p.seed,0);
+      const size = (0.24+grain(p.seed,j,45)*0.36)*(0.7+p.wet*0.5);
+      dummy.scale.set(size,size,size); dummy.updateMatrix(); plants.setMatrixAt(i*7+j,dummy.matrix);
+    }
+    dummy.position.set(p.x,groundHeight(p.x,p.z)+0.002,p.z); dummy.rotation.set(0,i,0);
+    dummy.scale.set(0.65+p.wet,1,0.55+p.wet); dummy.updateMatrix(); groundMoss.setMatrixAt(i,dummy.matrix);
+  });
+  const crownGeometry=new T.BufferGeometry(), cp=[],cu=[],cc=[],ci=[];
+  for (let j=0;j<=8;j++) {
+    const t=j/8,width=.24*Math.pow(Math.sin(t*Math.PI),.7)+.001;
+    for (const side of [-1,0,1]) {
+      cp.push(side*width,Math.sin(t*Math.PI)*.07+t*t*.09+(1-Math.abs(side))*.012,t*.9);
+      cu.push((side+1)/2,t); cc.push(.76+t*.2,.83+t*.16,.66+t*.18);
+    }
+    if (j<8) for (let k=0;k<2;k++) {const n=j*3+k;ci.push(n,n+1,n+3,n+1,n+4,n+3);}
+  }
+  crownGeometry.setAttribute('position',new T.Float32BufferAttribute(cp,3)); crownGeometry.setAttribute('uv',new T.Float32BufferAttribute(cu,2));
+  crownGeometry.setAttribute('color',new T.Float32BufferAttribute(cc,3)); crownGeometry.setIndex(ci); crownGeometry.computeVertexNormals();
+  const canopyTime={value:0};
+  const canopyMaterial=new T.MeshStandardMaterial({color:'#8b9a6b',vertexColors:true,side:T.DoubleSide,roughness:.65});
+  canopyMaterial.onBeforeCompile=shader=>{
+    shader.uniforms.uCanopyTime=canopyTime;
+    shader.vertexShader='varying vec2 vCrownUv; uniform float uCanopyTime;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      vCrownUv=uv;
+      transformed.x+=sin(uCanopyTime*.7+instanceMatrix[3].x*.4+instanceMatrix[3].z*.3)*.025*uv.y*uv.y;`);
+    shader.fragmentShader='varying vec2 vCrownUv;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float centralVein=exp(-abs(vCrownUv.x-.5)*65.0);
+      float leafRibs=pow(.5+.5*sin((vCrownUv.y+abs(vCrownUv.x-.5)*.28)*75.0),14.0);
+      diffuseColor.rgb*=1.0+centralVein*.10-leafRibs*.035;`);
+  };
+  canopyMaterial.customProgramCacheKey=()=> 'stone-mu-leaf-clusters-v1';
+  const crownCount=allTrees.reduce((n,t)=>n+treeFrames.get(t).canopyLeaves*6,0);
+  const crowns=new T.InstancedMesh(crownGeometry,canopyMaterial,crownCount),leafColour=new T.Color();
+  let crownIndex=0;
+  allTrees.forEach((tree,i)=>{
+    const frame=treeFrames.get(tree);
+    crownSites(frame.variant).forEach((site,cluster)=>{
+      const anchor=new T.Vector3(site.x,site.y-6.5,site.z).applyMatrix4(frame.matrix);
+      for (let j=0;j<frame.canopyLeaves;j++) {
+        const seed=cluster*19+j,angle=grain(i,seed,83)*Math.PI*2,spread=.12+grain(i,seed,84)*.65;
+        dummy.position.set(anchor.x+Math.cos(angle)*spread,anchor.y+(grain(i,seed,85)-.5)*.55,anchor.z+Math.sin(angle)*spread);
+        dummy.rotation.set((grain(i,seed,86)-.5)*1.1,angle,(grain(i,seed,87)-.5)*.5);
+        const size=.65+grain(i,seed,88)*.85;
+        dummy.scale.set(size,size,size); dummy.updateMatrix(); crowns.setMatrixAt(crownIndex,dummy.matrix);
+        leafColour.setHSL(.23+grain(i,cluster,89)*.035,.18+grain(i,cluster,90)*.12,.58+grain(i,seed,91)*.16);
+        crowns.setColorAt(crownIndex++,leafColour);
+      }
+    });
+  }); crowns.castShadow=crowns.receiveShadow=true;
+  const litterPositions = [];
+  forest.forEach((tree,i) => {
+    for (let j = 0; j < 18; j++) {
+      const angle = grain(i,j,90)*Math.PI*2, radius = 0.8+grain(i,j,91)*2.4;
+      const x = tree.x+Math.cos(angle)*radius, z = tree.z+Math.sin(angle)*radius;
+      if (session.walkable(x,z,0.1)) litterPositions.push({x,z,angle,size:0.15+grain(i,j,92)*0.2});
+    }
+  });
+  const litter = new T.InstancedMesh(leaves,new T.MeshStandardMaterial({color:'#867051',vertexColors:true,side:T.DoubleSide,roughness:1}),litterPositions.length);
+  litterPositions.forEach((p,i) => {
+    dummy.position.set(p.x,groundHeight(p.x,p.z)+0.003,p.z); dummy.rotation.set(0,p.angle,0);
+    dummy.scale.set(p.size,0.025,p.size); dummy.updateMatrix(); litter.setMatrixAt(i,dummy.matrix);
+  }); litter.receiveShadow = true;
+  scene.add(plants,groundMoss,litter,crowns);
+  return { blockers,update(time) {canopyTime.value=time;} };
+}
+
+// 所有材質共用遠濃近淡、貼近地面較厚的霧；保留各自原有的材質 shader。
+export function addLayeredMist(scene, time) {
+  const processed = new Set();
+  scene.traverse(object => {
+    for (const material of [].concat(object.material ?? [])) {
+      if (processed.has(material) || material.fog === false) continue;
+      processed.add(material);
+      const before = material.onBeforeCompile, oldKey = material.customProgramCacheKey.bind(material);
+      const originalKey = oldKey();
+      material.onBeforeCompile = shader => {
+        before.call(material,shader); shader.uniforms.uMistTime = time;
+        shader.vertexShader = 'varying vec3 vMistPoint;\n' + shader.vertexShader;
+        shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>
+          vec4 mistPoint = vec4(transformed,1.0);
+          #ifdef USE_INSTANCING
+          mistPoint = instanceMatrix * mistPoint;
+          #endif
+          vMistPoint = (modelMatrix * mistPoint).xyz;`);
+        shader.fragmentShader = `varying vec3 vMistPoint; uniform float uMistTime;
+          float mistHash(vec2 p) {return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+          float mistNoise(vec2 p) {
+            vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
+            return mix(mix(mistHash(i),mistHash(i+vec2(1,0)),f.x),mix(mistHash(i+vec2(0,1)),mistHash(i+vec2(1,1)),f.x),f.y);
+          }\n` + shader.fragmentShader;
+        shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
+          float mistDepth = max(0.0,vFogDepth-3.8);
+          float lowMist = 0.85+0.55*exp(-max(0.0,vMistPoint.y)*0.5);
+          vec2 bankPosition=vMistPoint.xz*.13+vec2(uMistTime*.014,-uMistTime*.009);
+          float bank=mistNoise(bankPosition)*.6+mistNoise(bankPosition*2.1+9.0)*.4;
+          float mistDrift = 0.65+bank*1.25;
+          float mistFactor = 1.0-exp(-fogDensity*fogDensity*mistDepth*mistDepth*lowMist*mistDrift);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,mistFactor);
+          #endif`);
+      };
+      material.customProgramCacheKey = () => originalKey + '-layered-mist-v2'; material.needsUpdate = true;
+    }
+  });
+}
+
+export function createMistBanks(scene,session,time) {
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+  const ctx=canvas.getContext('2d'),image=ctx.createImageData(128,128);
+  for (let y=0;y<128;y++) for (let x=0;x<128;x++) {
+    const u=x/127,v=y/127,r=Math.hypot((u-.5)*2,(v-.5)*2),n=noise(u*7,v*7,913);
+    const edge=Math.max(0,1-r*r),alpha=edge*edge*(.45+n*.55);
+    image.data.set([255,255,255,Math.min(1,alpha)*255],(y*128+x)*4);
+  }
+  ctx.putImageData(image,0,0);
+  const map=new T.CanvasTexture(canvas),observer={value:new T.Vector3()},opacity={value:.07};
+  const material=new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,
+    uniforms:{uTime:time,uObserver:observer,uCloud:{value:map},uOpacity:opacity,uColour:{value:new T.Color('#817b91')}},
+    vertexShader:`uniform float uTime; varying vec2 vUv; varying vec3 vCloudOrigin;
+      void main() {
+        vUv=uv;
+        vec4 center=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+        center.x+=sin(uTime*.08+center.z*.3)*1.2;
+        center.z+=cos(uTime*.06+center.x*.21)*.8;
+        vCloudOrigin=center.xyz;
+        vec4 point=viewMatrix*center;
+        point.xy+=position.xy*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
+        gl_Position=projectionMatrix*point;
+      }`,
+    fragmentShader:`uniform sampler2D uCloud; uniform float uOpacity; uniform float uTime;
+      uniform vec3 uObserver; uniform vec3 uColour; varying vec2 vUv; varying vec3 vCloudOrigin;
+      void main() {
+        float nearFade=smoothstep(3.5,7.,distance(uObserver.xz,vCloudOrigin.xz));
+        float breathing=.8+.2*sin(uTime*.16+vCloudOrigin.x*.3);
+        float alpha=texture2D(uCloud,vUv).a*uOpacity*nearFade*breathing;
+        gl_FragColor=vec4(uColour,alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`});
+  const banks=new T.InstancedMesh(new T.PlaneGeometry(1,1),material,session.forests.length*14);
+  banks.frustumCulled=false;const dummy=new T.Object3D();
+  session.forests.forEach((forest,f)=>{
+    for (let i=0;i<14;i++) {
+      const angle=grain(i,f,102)*Math.PI*2,r=Math.sqrt(grain(i,f,103))*.85;
+      dummy.position.set(forest.x+Math.cos(angle)*r*forest.rx,.35+grain(i,f,104)*.8,forest.z+Math.sin(angle)*r*forest.rz);
+      dummy.scale.set(5+grain(i,f,105)*5,1.2+grain(i,f,106)*1.6,1);dummy.updateMatrix();banks.setMatrixAt(f*14+i,dummy.matrix);
+    }
+  });scene.add(banks);
+  return {update(current){const a=current.world.agent;observer.value.set(a.x,.1,a.z);opacity.value=current.weather==='rain' ? .095 : .07;}};
+}

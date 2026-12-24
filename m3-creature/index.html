@@ -15,6 +15,7 @@
         <span class="eyebrow">FIELD OBSERVATORY / SPECIMEN 01</span>
         <h1>石殻姆<span>水循環觀察室</span></h1>
         <p>水在身體與環境之間，暫時停留。</p>
+        <a href="./exploration.html" style="display:inline-block;margin-top:8px;color:#c6dfd5;font-size:14px;text-underline-offset:4px">進入棲地漫遊</a>
       </header>
       <div class="weather" id="weather-label">SUN / 日照蒸發</div>
       <div class="scene-tip" id="scene-tip">拖曳旋轉 · 滾輪縮放 · 右鍵平移</div>
@@ -22,7 +23,7 @@
       <div class="scene-note">薄膜 / 濃稠液體 / 碎石外殼<br>森林地表局部示意 · 相對體型</div>
       <div class="readout">
         <div class="readout-top"><span class="live-dot"></span><span id="state-label">正在觀察</span><span id="time">00:00</span></div>
-        <p id="event">前緣收進碎石，後緣放回地面</p>
+        <p id="event">腹下露出泥土，觸手將周圍碎石收上背面</p>
         <div class="cycle"><span>吸水成長</span><i>·</i><span>薄膜分離</span><i>·</i><span>失水微縮</span><i>·</i><span>雨季恢復</span></div>
       </div>
       <div id="error" role="alert" hidden></div>
@@ -33,7 +34,7 @@
       <div class="water-gauge" id="water-gauge"><div><span>體內水量</span><strong id="body-water">170</strong><small>mL</small></div></div>
       <div class="phase-row"><strong id="phase-value" data-phase="active">活動中</strong><span>展示容量 <b id="capacity-mark">260 mL</b></span></div>
       <div class="population"><div><strong id="population-value">1</strong><span>總個體</span></div><div><strong id="dormant-value">0</strong><span>休眠中</span></div><div><strong id="births-value">0</strong><span>新生個體</span></div><div><strong id="shade-value">—</strong><span>石殼遮蔽</span></div></div>
-      <div class="buttons"><button id="pause">暫停</button><button id="reset" class="secondary">重新觀察</button><button id="closeup" class="secondary" aria-pressed="true">近看取石</button></div>
+      <div class="buttons"><button id="pause">暫停</button><button id="reset" class="secondary">重新觀察</button><button id="closeup" class="secondary" aria-pressed="true">微距觀察</button></div>
       <fieldset class="sound-controls">
         <legend>聲音</legend>
         <button id="sound-toggle" class="secondary wide" aria-pressed="false">開啟聲音</button>
@@ -94,6 +95,6 @@
       <a class="reading" href="https://github.com/Mostly1sAnd0s/vehicles" target="_blank" rel="noreferrer">Braitenberg 參考來源 ↗</a>
     </aside>
   </main>
-  <script type="module" src="./sketch.mjs"></script>
+  <script type="module" src="./sketch.mjs?v=20261224-contact5"></script>
 </body>
 </html>

@@ -15,6 +15,11 @@ def main():
     files += ["m3-creature/" + name for name in (
         "index.html", "habitat.css", "sketch.mjs", "ecosystem.mjs",
         "simulation.mjs", "specimen-visual.mjs", "record-film.mjs", "record-frames.mjs", "soundscape.mjs",
+        "surface-detail.mjs", "habitat-detail.mjs", "specimen-contact.mjs", "grass-visual.mjs",
+        "exploration.html", "exploration.css", "exploration.mjs", "exploration-world.mjs",
+        "exploration-visual.mjs", "exploration-senses.mjs", "habitat-finish.mjs", "tree-form.mjs",
+        "stone-shape.mjs", "shell-layout.mjs", "contact-physics.mjs", "habitat-feedback.mjs",
+        "vendor/rapier-0.21.0/rapier.mjs", "vendor/rapier-0.21.0/LICENSE", "vendor/rapier-0.21.0/README.md",
     )]
     files += ["m2-species/vendor/" + name for name in (
         "three.module.js", "three.core.js", "OrbitControls.js", "LICENSE",

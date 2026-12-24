@@ -1,0 +1,51 @@
+import * as T from '../m2-species/vendor/three.module.js';
+import {grain,relief} from './surface-detail.mjs?v=20261224-contact5';
+
+const geometries=[],samples=[],scaledCache=new WeakMap();
+export function rockGeometry(variant) {
+  if (geometries[variant]) return geometries[variant];
+  const geo=new T.IcosahedronGeometry(1,2),p=geo.attributes.position;
+  for (let i=0;i<p.count;i++) {
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=relief(x*2.1+variant*7,z*2.6+y*.7,variant+88);
+    const r=.78+n*.36;p.setXYZ(i,x*r+.08*y*z,y*r,z*r+.07*x*y);
+  }
+  geo.computeVertexNormals();
+  const points=new Map(),normals=new Map(),keys=[];
+  for (let i=0;i<p.count;i++) {
+    const key=`${p.getX(i).toFixed(5)},${p.getY(i).toFixed(5)},${p.getZ(i).toFixed(5)}`;keys.push(key);
+    if (!points.has(key)) points.set(key,new T.Vector3(p.getX(i),p.getY(i),p.getZ(i)));
+    if (!normals.has(key)) normals.set(key,new T.Vector3());
+    normals.get(key).add(new T.Vector3().fromBufferAttribute(geo.attributes.normal,i));
+  }
+  if (variant!==1) {
+    for (const n of normals.values()) n.normalize();
+    for (let i=0;i<p.count;i++) {const n=normals.get(keys[i]);geo.attributes.normal.setXYZ(i,n.x,n.y,n.z);}
+  }
+  samples[variant]=[...points.values()];geometries[variant]=geo;return geo;
+}
+export function rockScale(stone) {
+  return {x:stone.size*(.87+grain(stone.id,8)*.21),y:stone.size*.31,z:stone.size*(stone.shape??1)*.86};
+}
+export function rockSamples(stone) {
+  if (scaledCache.has(stone)) return scaledCache.get(stone);
+  const variant=stone.id%3;rockGeometry(variant);const s=rockScale(stone);
+  const result=samples[variant].map(p=>({x:p.x*s.x,y:p.y*s.y,z:p.z*s.z}));scaledCache.set(stone,result);return result;
+}
+export function rockRadius(stone) {
+  if (stone.collisionRadius!==undefined) return stone.collisionRadius;
+  const variant=stone.id%3;rockGeometry(variant);const s=rockScale(stone);
+  return Math.max(...samples[variant].map(p=>Math.hypot(p.x*s.x,p.y*s.y,p.z*s.z)));
+}
+export function rockBounds(stone) {
+  const variant=stone.id%3;rockGeometry(variant);const s=rockScale(stone);
+  return {bottom:Math.min(...samples[variant].map(p=>p.y))*s.y,top:Math.max(...samples[variant].map(p=>p.y))*s.y};
+}
+export function rockRotation(stone,normal={x:0,y:1,z:0},yaw=stone.rotation??0) {
+  const up=new T.Vector3(0,1,0),n=new T.Vector3(normal.x,normal.y,normal.z).normalize();
+  const q=new T.Quaternion().setFromUnitVectors(up,n);
+  q.multiply(new T.Quaternion().setFromAxisAngle(up,yaw));return q;
+}
+export function rotatedRockSamples(stone,rotation) {
+  const q=new T.Quaternion(rotation.x,rotation.y,rotation.z,rotation.w),v=new T.Vector3();
+  return rockSamples(stone).map(p=>{v.set(p.x,p.y,p.z).applyQuaternion(q);return {x:v.x,y:v.y,z:v.z};});
+}

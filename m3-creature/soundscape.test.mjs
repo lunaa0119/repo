@@ -42,7 +42,7 @@ test('真實模擬會產生取放石聲，重建世界不會補播舊事件', ()
 
 test('實際聲道預設增益、靜音與防止敲擊疊音', async () => {
   const originals = { Audio: globalThis.Audio, AudioContext: globalThis.AudioContext, fetch: globalThis.fetch };
-  const gains = [], media = [], sources = [];
+  const gains = [], media = [], sources = [], filters = [];
   function node() { return { connect() { return this; }, disconnect() {} }; }
   class Context {
     state = 'running'; currentTime = 0; destination = {};
@@ -52,6 +52,11 @@ test('實際聲道預設增益、靜音與防止敲擊疊音', async () => {
       gains.push(result); return result;
     }
     createMediaElementSource() { return node(); }
+    createBiquadFilter() {
+      const result = { ...node(), Q: { value: 0 }, frequency: { value: 0,
+        setTargetAtTime(v) { this.value = v; } } };
+      filters.push(result); return result;
+    }
     createBufferSource() {
       const result = { ...node(), start() {}, stop() { this.onended?.(); } }; sources.push(result); return result;
     }
@@ -68,7 +73,7 @@ test('實際聲道預設增益、靜音與防止敲擊疊音', async () => {
     pause() { this.paused = true; }
   };
   globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) });
-  const sound = createSoundscape();
+  const sound = createSoundscape({ surfaceResponse: true });
   try {
     const world = createWorld(); world.settings.rain = true; stepWorld(world, 1 / 60);
     sound.update(world);
@@ -76,6 +81,9 @@ test('實際聲道預設增益、靜音與防止敲擊疊音', async () => {
     await sound.setEnabled(true);
     assert.equal(gains[0].gain.value, 0.20);
     assert.equal(gains[1].gain.value, 0.25);
+    assert.equal(filters.length, 1); assert.equal(filters[0].frequency.value, 6200);
+    sound.setSurfaceWetness(1);
+    assert.equal(filters[0].frequency.value, 2000); assert.equal(gains[1].gain.value, 0.25);
     sound.knock(); sound.knock();
     assert.equal(sources.length, 1);
     assert.equal(gains[2].gain.value, 0.17);
