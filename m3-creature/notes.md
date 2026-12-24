@@ -351,3 +351,8 @@ AI：Codex；2026-10-22；採用範圍：課程要求核對、既有程式檢查
 - Luna：「先幫我把現在的東西推送到github上，並且公開石殼姆」。依明確授權保存本機所有 M1／M2／M3 專案進度，推 main 與 gh-pages，保留既有觀察室並新增可分享的探索頁；不把未完成的故事開場、十分鐘內容或作業反思標為完成。
 - 發布前確認 main 與 origin/main 無分歧，GitHub Pages API source 為 gh-pages、path /、build_type legacy。重新執行 40/40 測試通過；靜態清單 38 個資產加 .nojekyll，共 39 個檔案，相對引用及 JS 語法通過。
 - 公開預定入口：https://lunaa0119.github.io/repo/m3-creature/exploration.html 。發布結果、提交與實際線上資產核對將於完成後追加。AI：Codex，使用 Git／GitHub CLI、Node 與既有打包工具，未代寫本人反思或研究結論。
+
+- 發布完成：原始碼功能提交 `7f8408d`（main）；靜態網站提交 `c075b4ac98e3923f40ff13d3486f4799a1ffd72a`（gh-pages），兩次推送均成功。GitHub Pages builds/latest 回報 status built、error.message null，建置提交正確。
+- 公開驗證：38 個資產逐一 HTTP 200 並 SHA-256 與發布包完全一致，包含新探索頁、CSS／JS、Three.js、Rapier 及聲音／字體資產；.nojekyll 為部署控制檔，不列入公開內容請求。驗證明細暫存 `/private/tmp/stone-mu-public-verification.json`。
+- 已另開 Chrome 公開網址分頁，保留使用者原本 122 mL 的本機遊玩分頁。原生自動化的頁面 URL／AX／截圖仍有更新延遲，只見純色預覽，未把此次瀏覽器嘗試算作互動遊玩驗收；線上可取得最新版檔案與 Pages 建置已獨立確認。
+- 可分享網址：https://lunaa0119.github.io/repo/m3-creature/exploration.html 。既有觀察室仍在 https://lunaa0119.github.io/repo/m3-creature/ ，根入口維持導至觀察室並提供「進入棲地漫遊」。後續先依實際試玩回饋改善，再做完整探索及開場。以上為當前版本公開，不代表完整課程作業或本人反思已完成。
