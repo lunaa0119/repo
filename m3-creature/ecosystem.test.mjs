@@ -1,10 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, createScenario, stepWorld, totalWater, moveSource, stonePosition, underBody, ACTIVE_WATER_ML } from './ecosystem.mjs';
+import { createWorld, createScenario, stepWorld, totalWater, moveSource, stonePosition, underBody, bodyScale, ACTIVE_WATER_ML } from './ecosystem.mjs';
 import { stoneRenderPose } from './specimen-contact.mjs';
 
 function run(world, seconds) { for (let i = 0; i < Math.ceil(seconds * 60); i++) stepWorld(world, 1 / 60); }
 function conserved(world, before) { assert.ok(Math.abs(totalWater(world) - before) < 1e-6); }
+
+test('體型只依水量連續縮放，100mL兩側及休眠切換不跳變',()=>{
+  const w=createWorld(),a=w.agent;let prior=0;
+  for (let water=0;water<=260;water+=.1) {
+    a.water=water;const scale=bodyScale(w,a);
+    assert.ok(Number.isFinite(scale)&&scale>0&&scale>=prior);prior=scale;
+    a.phase='active';const active=bodyScale(w,a);a.phase='dormant';assert.equal(bodyScale(w,a),active);
+  }
+  a.water=100-.001;const low=bodyScale(w,a);a.water=100+.001;
+  assert.ok(Math.abs(bodyScale(w,a)-low)<.0001);
+  const size=bodyScale(w,a);w.settings.sunlight=3.6;w.settings.rain=true;assert.equal(bodyScale(w,a),size);
+});
+
+test('實際失水跨入休眠時逐步縮小，補水後沿同一曲線長大且水守恆',()=>{
+  const w=createWorld(),a=w.agent;w.stones=[];w.sources=[];w.groundWater=0;
+  w.settings.speed=0;w.settings.sunlight=3.6;a.water=100.05;a.scale=bodyScale(w,a);
+  const before=totalWater(w),start=a.scale;stepWorld(w,1/30);
+  assert.equal(a.phase,'dormant');assert.ok(a.scale<start&&start-a.scale<.002);conserved(w,before);
+  const small=a.scale;w.settings.rain=true;w.settings.sunlight=.04;w.sources=[{x:a.x,z:a.z,radius:3,strength:1}];
+  for(let i=0;i<600&&a.water<105;i++) stepWorld(w,1/30);
+  assert.equal(a.phase,'active');assert.ok(a.scale>small);conserved(w,before);
+});
 
 test('日照、降雨、吸水與分裂共用有限水量，不憑空補水', () => {
   const w = createScenario('division'), before = totalWater(w), stones = w.stones.length;

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#16191c">
+  <title>石殻姆 · 開場片段</title>
+  <link rel="stylesheet" href="./intro-preview.css?v=20261224-release1">
+</head>
+<body>
+  <main>
+    <header><p>石殻姆</p><h1>開場片段</h1><span>行人的視角 · 14 秒</span></header>
+    <section class="screen" aria-label="街道、遠方撞擊、衝擊逼近與倒地的開場動畫">
+      <div class="camera" id="camera">
+        <img id="street" src="./assets/intro/street-v2.png" alt="行人眼前寫實的平凡街角" width="1672" height="941">
+        <img id="meteor" src="./assets/intro/meteor-layer-v2.png" alt="巨大的隕石加速向下逼近" width="1672" height="941">
+        <img id="dust" src="./assets/intro/dust-v3.png" alt="撞擊後塵浪沿街道逼近" width="1672" height="941">
+      </div>
+      <div id="glow" aria-hidden="true"></div><div id="flash" aria-hidden="true"></div><div id="blackout" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div>
+      <div id="time-card" aria-live="polite" hidden><p>五千萬年後</p><span>水在石縫間暫留。</span></div>
+      <p id="loading" role="status">正在準備畫面…</p>
+    </section>
+    <div class="controls">
+      <button id="play" disabled>播放小樣</button><button id="replay" disabled>重播</button>
+      <label class="scrub"><span class="sr-only">播放進度</span><input id="progress" type="range" min="0" max="14" value="0" step=".01" disabled></label>
+      <output id="time" for="progress">00:00 / 00:14</output>
+    </div>
+    <footer><p>日常、遠方撞擊、衝擊逼近。跨越五千萬年，進入石殼姆的感知世界。</p>
+      <a href="./exploration.html?mode=practice">進入感知試走 →</a><a href="./assets/intro/stone-mu-opening-v3.mp4" download>下載無字影片</a></footer>
+  </main>
+  <script type="module" src="./intro-preview.mjs?v=20261224-release1"></script>
+</body>
+</html>

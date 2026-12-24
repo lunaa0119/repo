@@ -1,7 +1,7 @@
 import * as T from '../m2-species/vendor/three.module.js';
-import {grain,relief} from './surface-detail.mjs?v=20261224-contact5';
+import {grain,relief} from './surface-detail.mjs?v=20261224-release1';
 
-const geometries=[],samples=[],scaledCache=new WeakMap();
+const geometries=[],samples=[],verticalBounds=[],scaledCache=new WeakMap();
 export function rockGeometry(variant) {
   if (geometries[variant]) return geometries[variant];
   const geo=new T.IcosahedronGeometry(1,2),p=geo.attributes.position;
@@ -21,7 +21,7 @@ export function rockGeometry(variant) {
     for (const n of normals.values()) n.normalize();
     for (let i=0;i<p.count;i++) {const n=normals.get(keys[i]);geo.attributes.normal.setXYZ(i,n.x,n.y,n.z);}
   }
-  samples[variant]=[...points.values()];geometries[variant]=geo;return geo;
+  samples[variant]=[...points.values()];verticalBounds[variant]={bottom:Math.min(...samples[variant].map(p=>p.y)),top:Math.max(...samples[variant].map(p=>p.y))};geometries[variant]=geo;return geo;
 }
 export function rockScale(stone) {
   return {x:stone.size*(.87+grain(stone.id,8)*.21),y:stone.size*.31,z:stone.size*(stone.shape??1)*.86};
@@ -38,7 +38,7 @@ export function rockRadius(stone) {
 }
 export function rockBounds(stone) {
   const variant=stone.id%3;rockGeometry(variant);const s=rockScale(stone);
-  return {bottom:Math.min(...samples[variant].map(p=>p.y))*s.y,top:Math.max(...samples[variant].map(p=>p.y))*s.y};
+  return {bottom:verticalBounds[variant].bottom*s.y,top:verticalBounds[variant].top*s.y};
 }
 export function rockRotation(stone,normal={x:0,y:1,z:0},yaw=stone.rotation??0) {
   const up=new T.Vector3(0,1,0),n=new T.Vector3(normal.x,normal.y,normal.z).normalize();

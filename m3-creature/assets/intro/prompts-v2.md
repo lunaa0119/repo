@@ -1,0 +1,17 @@
+# 開場畫面 v2：生成紀錄
+
+內建 image_gen／imagegen 技能，2026-12-24。原 PNG 複製至本目錄，v1 保留作比較；未使用 CLI fallback。
+
+- street-v2.png：參考 street-v1.png 改成寫實電影街景，1672×941。
+- meteor-layer-v2.png：獨立透明隕石圖層，1672×941；sips 確認 hasAlpha=yes。
+- intro-preview.html 以獨立位置、縮放及透明度動畫合成。七秒小樣，隕石較 v1 大並向左下加速逼近，尚未撞擊。
+- 圖片已透過工具輸出目視檢查；實際合成畫面仍待瀏覽器目視驗收。
+
+## Street prompt（edit）
+
+Use case: style-transfer. Asset type: widescreen 16:9 realistic cinematic opening plate for a browser animation. EDIT the reference street illustration into an actual photorealistic live-action movie frame, preserving the ordinary Taiwanese sidewalk, weathered concrete apartment storefronts, scooters, pedestrians from behind, street-level first-person pedestrian viewpoint and central street vanishing point. Change the medium completely: absolutely no painted brushwork, drawing, concept-art look or stylized CGI. Real filmed skin, cloth, concrete pores, glass, foliage, atmospheric haze and imperfect natural details. Shot on a large-sensor cinema camera, 28mm lens, subtle fine film grain, controlled highlights, natural contrast and restrained film color grading; realistic afternoon daylight, not oversaturated or excessively golden. Aim the eye-level camera very slightly upward so there is a clear continuous sky window in the upper central 50 percent, between the buildings. Keep overhanging foliage out of that central sky window so an animated meteor layer can be composited behind the framed buildings. Ordinary peaceful moment before disaster, sparse believable pedestrian motion blur, no meteor, no explosions, no damaged city, no obvious fictional landmarks. Protagonist body not visible. No legible signs, captions, text, logos, watermarks, borders, split panels or collage. Single finished photorealistic 16:9 movie still.
+
+## Meteor prompt（generate, transparent_background=true）
+
+Use case: stylized-concept, photorealistic VFX compositing asset. Create a TRUE TRANSPARENT RGBA 16:9 canvas containing only one enormous incoming asteroid and its fire/plasma and smoke trail. The asset will be composited over a real daylight movie street, so it must look like high-end live-action disaster-film visual effects, NOT illustration or cartoon. Irregular dense jagged dark stone core, superheated cracked surface, incandescent white-gold leading rim, turbulent orange plasma and a volumetric charcoal-gray trail with subtle translucent edges. Motion direction is down-left; long tail stretches up-right off the top edge. Position the core's center at approximately 55 percent canvas width, 29 percent canvas height. Core diameter is approximately 15 percent of canvas width and 18 percent of canvas height, much larger than a distant shooting star; the overall luminous head with surrounding fire about 24 percent canvas width. Tail extends from the head toward 87 percent canvas width and beyond the top edge. Leave the entire lower 48 percent of canvas fully transparent and most of the far left transparent. This is a rock approaching the ground, no impact/explosion yet. Realistic natural daylight exposure and cinematic texture, physically detailed stone and flowing flame, restrained glow that retains surface texture. Only asteroid, fire and smoke; NO street, sky, blue background, ground, people, buildings, stars, logos, text, watermark, frame, checkerboard drawing or black matte. Background must be genuinely transparent, with clean alpha around smoke.
+

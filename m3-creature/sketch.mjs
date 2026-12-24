@@ -1,10 +1,11 @@
 import * as T from 'three';
 import { OrbitControls } from '../m2-species/vendor/OrbitControls.js';
-import { createWorld, createScenario, stepWorld, humidityAt, sensorPositions, moveSource, bounds, agentById, shellCoverage, totalWater } from './ecosystem.mjs?v=20261224-contact5';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261224-contact5';
-import { createSoundscape } from './soundscape.mjs?v=20261224-contact5';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261224-contact5';
-import { groundHeight } from './surface-detail.mjs?v=20261224-contact5';
+import { createWorld, createScenario, stepWorld, humidityAt, sensorPositions, moveSource, bounds, agentById, shellCoverage, totalWater } from './ecosystem.mjs?v=20261224-release1';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261224-release1';
+import { createSoundscape } from './soundscape.mjs?v=20261224-release1';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261224-release1';
+import { groundHeight } from './surface-detail.mjs?v=20261224-release1';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261224-release1';
 
 const $ = id => document.getElementById(id);
 addEventListener('error', event => { $('error').hidden = false; $('error').textContent = `執行錯誤：${event.message}`; });
@@ -73,65 +74,8 @@ const specimens = createSpecimenRenderer(scene, renderer);
 const habitat = createDetailedHabitat(scene, renderer, world.stones.length, world);
 const { stoneMaterial } = habitat;
 
-// 觸手沿彎曲路徑伸向同一顆地面石頭，接觸後跟著石頭拉回身前。
-const tentacleSegments = 20;
-const tentacleMaterial = new T.MeshPhysicalMaterial({ color: '#c2accb', roughness: 0.24, transmission: 0.38,
-  thickness: 0.025, ior: 1.34, clearcoat: 0.8, clearcoatRoughness: 0.2, envMapIntensity: 0.9 });
-const armGeometry = new T.CylinderGeometry(0.97, 1, 1, 8, 1, true), tipGeometry = new T.SphereGeometry(1, 12, 8);
-let armCapacity = 32;
-let tentacles = new T.InstancedMesh(armGeometry, tentacleMaterial, armCapacity * tentacleSegments);
-tentacles.instanceMatrix.setUsage(T.DynamicDrawUsage); tentacles.frustumCulled = false;
-tentacles.castShadow = true; scene.add(tentacles);
-let tips = new T.InstancedMesh(tipGeometry, tentacleMaterial, armCapacity);
-tips.frustumCulled = false; scene.add(tips);
-const tentacleDummy = new T.Object3D(), up = new T.Vector3(0, 1, 0);
-function syncTentacles() {
-  const active = world.stones.filter(s => s.grab).map(stone => ({ stone, rear: false }))
-    .concat(world.stones.filter(s => s.drop).map(stone => ({ stone, rear: true })));
-  if (active.length > armCapacity) {
-    while (armCapacity < active.length) armCapacity *= 2;
-    scene.remove(tentacles, tips); tentacles.dispose(); tips.dispose();
-    tentacles = new T.InstancedMesh(armGeometry, tentacleMaterial, armCapacity * tentacleSegments);
-    tips = new T.InstancedMesh(tipGeometry, tentacleMaterial, armCapacity);
-    tentacles.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    tentacles.castShadow = true; tentacles.frustumCulled = tips.frustumCulled = false;
-    scene.add(tentacles, tips);
-  }
-  tentacles.count = active.length * tentacleSegments; tips.count = active.length;
-  active.forEach(({ stone, rear }, arm) => {
-    const state = rear ? stone.drop : stone.grab;
-    const a = agentById(world, state.ownerId);
-    const side = (state.side >= 0 ? 0.34 : -0.34) * a.scale;
-    const anchor = (rear ? -0.46 : (state.anchorFront ?? 0.43)) * a.scale;
-    const start = new T.Vector3(a.x + Math.cos(a.angle) * anchor - Math.sin(a.angle) * side,
-      groundHeight(a.x, a.z) + 0.052 * a.scale,
-      a.z + Math.sin(a.angle) * anchor + Math.cos(a.angle) * side);
-    const target = habitat.contact(world, stone);
-    const reach = rear
-      ? 1 - Math.max(0, Math.min(1, (state.age - state.landTime) / (state.duration - state.landTime)))
-      : Math.min(1, state.age / state.duration / 0.42);
-    const ease = reach * reach * (3 - 2 * reach);
-    const end = start.clone().lerp(target, ease);
-    const control = start.clone().lerp(end, 0.5);
-    const pulling = !rear && state.age > state.duration * 0.42;
-    control.y += ((rear ? 0.12 : 0.16) + Math.sin(world.time * 2 + arm) * 0.008) * a.scale * (pulling ? 0.65 : 1);
-    const curve = new T.QuadraticBezierCurve3(start, control, end);
-    for (let j = 0; j < tentacleSegments; j++) {
-      const p = curve.getPoint(j / tentacleSegments), q = curve.getPoint((j + 1) / tentacleSegments);
-      const delta = q.clone().sub(p), length = delta.length();
-      tentacleDummy.position.copy(p).add(q).multiplyScalar(0.5);
-      tentacleDummy.quaternion.setFromUnitVectors(up, length > 0.00001 ? delta.divideScalar(length) : up);
-      const radius = 0.013 * a.scale * (1 - j / tentacleSegments * 0.48);
-      tentacleDummy.scale.set(radius, Math.max(length, 0.0001) * 1.04, radius);
-      tentacleDummy.updateMatrix(); tentacles.setMatrixAt(arm * tentacleSegments + j, tentacleDummy.matrix);
-    }
-    const touching = reach >= 0.99;
-    tentacleDummy.position.copy(end); tentacleDummy.quaternion.identity();
-    tentacleDummy.scale.set((touching ? 0.022 : 0.016) * a.scale, (touching ? 0.009 : 0.014) * a.scale, 0.016 * a.scale);
-    tentacleDummy.updateMatrix(); tips.setMatrixAt(arm, tentacleDummy.matrix);
-  });
-  tentacles.instanceMatrix.needsUpdate = true; tips.instanceMatrix.needsUpdate = true;
-}
+const tentacleView=createTentacleRenderer(scene,(world,stone)=>habitat.contact(world,stone));
+function syncTentacles() {tentacleView.sync(world);}
 
 const fieldCanvas = document.createElement('canvas'); fieldCanvas.width = 160; fieldCanvas.height = 112;
 const fieldCtx = fieldCanvas.getContext('2d');

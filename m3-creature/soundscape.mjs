@@ -1,5 +1,9 @@
 // 音效是觀察者的聽覺呈現，不改變物種的感振設定。
 export const SOUND_LEVELS = Object.freeze({ rain: 0.20, stone: 0.17, crawl: 0.25 });
+export function pulseAudio(pulse,agent,yaw) {
+  const dx=pulse.x-agent.x,dz=pulse.z-agent.z,distance=Math.hypot(dx,dz);
+  return {pan:Math.sin(Math.atan2(dz,dx)-yaw),gainScale:Math.min(1,pulse.strength??1)/(1+distance*.18)};
+}
 const urls = {
   // 官方完整串流；不把 Mixkit 原音檔隨原始碼重新散布。
   rain: new URL('https://assets.mixkit.co/active_storage/sfx/1247/1247-preview.mp3'),
@@ -31,6 +35,7 @@ export function soundActivity(world, { paused = false, hidden = false, recording
 export function createSoundscape({ onStatus = () => {}, surfaceResponse = false } = {}) {
   const levels = { ...SOUND_LEVELS }, loops = {};
   const contacts = createContactTracker();
+  const pulseSeen=new WeakSet();
   let context, stoneBuffer, loading, enabled = false, tap = null, surfaceWetness = 0, surfaceFilter;
   let activity = { blocked: false, rain: false, crawl: false }, previous = '';
 
@@ -111,7 +116,7 @@ export function createSoundscape({ onStatus = () => {}, surfaceResponse = false 
     setLevel(name, value) {
       if (!(name in levels)) return;
       levels[name] = Math.max(0, Math.min(1, Number(value) || 0));
-      if (name === 'stone' && tap) tap.gain.gain.setValueAtTime(levels.stone, context.currentTime);
+      if (name === 'stone' && tap) tap.gain.gain.setValueAtTime(levels.stone*tap.gainScale, context.currentTime);
       apply();
     },
     setSurfaceWetness(value) {
@@ -122,13 +127,23 @@ export function createSoundscape({ onStatus = () => {}, surfaceResponse = false 
     },
     update(world, flags) { activity = soundActivity(world, flags); apply(); },
     step(world) { if (contacts(world)) this.knock(); },
-    knock() {
+    vibrations(pulses,agent,yaw,time) {
+      for(const pulse of pulses) {
+        if(pulseSeen.has(pulse)||!['stone','fall'].includes(pulse.kind)) continue;
+        pulseSeen.add(pulse);
+        if(time-pulse.born<.15) this.knock(pulseAudio(pulse,agent,yaw));
+      }
+    },
+    knock({pan=0,gainScale=1}={}) {
       if (!enabled || activity.blocked || !stoneBuffer || tap || !levels.stone || context.state !== 'running') return;
       const source = context.createBufferSource(), gain = context.createGain();
-      source.buffer = stoneBuffer; gain.gain.value = levels.stone;
-      source.connect(gain).connect(context.destination);
-      const voice = { source, gain }; tap = voice;
-      source.onended = () => { source.disconnect(); gain.disconnect(); if (tap === voice) tap = null; };
+      source.buffer = stoneBuffer; gain.gain.value = levels.stone*gainScale;
+      const panner=context.createStereoPanner?.();
+      source.connect(gain);
+      if(panner) {panner.pan.value=Math.max(-1,Math.min(1,pan));gain.connect(panner).connect(context.destination);}
+      else gain.connect(context.destination);
+      const voice = { source, gain, gainScale }; tap = voice;
+      source.onended = () => { source.disconnect(); gain.disconnect();panner?.disconnect(); if (tap === voice) tap = null; };
       source.start();
     },
     reset() { stopTap(); },

@@ -1,7 +1,7 @@
-import { createWorld, stepWorld, totalWater, bodyScale, shellCoverage } from './ecosystem.mjs?v=20261224-contact5';
+import { createWorld, stepWorld, totalWater, bodyScale, shellCoverage } from './ecosystem.mjs?v=20261224-release1';
 import { seededRandom } from './simulation.mjs';
-import {StoneGrid} from './shell-layout.mjs?v=20261224-contact5';
-import {rockRadius} from './stone-shape.mjs?v=20261224-contact5';
+import {StoneGrid} from './shell-layout.mjs?v=20261224-release1';
+import {rockRadius} from './stone-shape.mjs?v=20261224-release1';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const shortest = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -35,7 +35,8 @@ export function inFragment(p, x, z, padding = 0) {
 }
 
 export class ExplorationSession {
-  constructor(seed = 415) {
+  constructor(seed = 415,{practice=false}={}) {
+    if (practice) {this.initPractice(seed);return;}
     this.bounds = { x: 23 * MAP_SCALE, z: 18 * MAP_SCALE };
     this.trees = [];
     this.forests = [{ x: -19, z: -8, rx: 11.5, rz: 14, count: 30 },
@@ -86,6 +87,7 @@ export class ExplorationSession {
     w.atmosphere = originalTotal - w.agent.water - this.storedWater();
     w.habitat = this;
     w.stableShell=true;
+    w.liquidBody=true;
     Object.assign(w.agent, { x: -17, z: 12, angle: -0.7, distance: 0, speed: 0, event: '水在此暫留。' });
     w.settings.sunlight = 0.14;
     // 探索頁共三批石頭，混合小／中／大尺寸；新增石頭不產生水。
@@ -124,6 +126,26 @@ export class ExplorationSession {
     this.weatherUntil = Infinity;
     this.pulses = []; this.nextTap = 7; this.nextRainHint=0;
     this.previousPicked = w.picked;
+    this.lastDrinkAt=-Infinity;this.touch=null;
+  }
+  initPractice(seed) {
+    this.practice=true;this.bounds={x:6,z:5};this.forests=[];this.trees=[];
+    this.fragments=[{x:-.4,z:1,w:.8,d:2.8,h:.9,angle:0}];this.obstacles=[...this.fragments];
+    this.pools=[{x:2,z:-2,radius:.9,water:80,initialWater:80}];this.materials=[];
+    this.vibrationSource={x:-1.8,z:3.4};
+    const w=this.world=createWorld(seed),total=totalWater(w);
+    const positions=[[-4,-2],[-3.8,2.8],[-.8,-3.2],[2,-3.4],[3.3,-1],[3.8,1.2],[.2,3.6],[-3.4,-3.5],[4.8,-3]];
+    w.stones=w.stones.slice(0,positions.length);
+    w.stones.forEach((s,i)=>Object.assign(s,{x:positions[i][0],z:positions[i][1],water:0,patch:-1,
+      carrier:null,grab:null,drop:null,retract:null}));
+    w.habitat=this;w.stableShell=w.liquidBody=true;w.groundWater=0;
+    w.atmosphere=total-w.agent.water-this.storedWater();
+    Object.assign(w.agent,{x:-3,z:1,angle:0,distance:0,speed:0,event:'感受濕氣，試著轉身。'});
+    w.settings.sunlight=.03;w.picked=w.released=0;
+    w.sources=this.pools.map(p=>({...p,strength:1}));this.updateSources(w);w.initialWater=totalWater(w);
+    this.input={x:0,z:0};this.weather='calm';this.dormantAt=this.rainAt=null;
+    this.nextDrought=this.weatherUntil=Infinity;this.pulses=[];this.nextTap=2;
+    this.nextRainHint=0;this.previousPicked=0;this.lastDrinkAt=-Infinity;this.touch=null;
   }
   storedWater() { return this.pools.reduce((n, p) => n + p.water, 0); }
   poolRadius(pool) { return pool.radius * Math.min(1,Math.sqrt(Math.max(0,pool.water)/pool.initialWater)); }
@@ -169,6 +191,7 @@ export class ExplorationSession {
     const take = (reservoir, key, requested) => {
       const n = Math.max(0, Math.min(reservoir[key], requested, w.settings.capacity - a.water));
       reservoir[key] -= n; a.water += n; w.absorbed += n;
+      this.recordAbsorption(a,n);
       return n;
     };
     if (w.settings.rain) { w.precipitated += take(w, 'atmosphere', rate); return; }
@@ -178,6 +201,7 @@ export class ExplorationSession {
       && Math.hypot(s.x - a.x, s.z - a.z) < a.scale * 0.6 + s.size);
     if (material) take(material, 'water', rate * 0.6);
   }
+  recordAbsorption(a,amount) {if (a.id===this.world.agent.id && amount>0) this.lastDrinkAt=this.world.time;}
   moveAgent(w, a, dt) {
     let dx, dz;
     if (a.id === w.agent.id) { dx = this.input.x; dz = this.input.z; }
@@ -190,12 +214,18 @@ export class ExplorationSession {
     }
     const inputLength = Math.hypot(dx, dz), norm = Math.max(1, inputLength);
     dx /= norm; dz /= norm;
-    if (inputLength > 0.01) a.angle += shortest(Math.atan2(dz, dx) - a.angle) * Math.min(1, dt * 7);
+    if (a.id===w.agent.id && Number.isFinite(this.input.heading)) a.angle=this.input.heading;
+    else if (inputLength > 0.01) a.angle += shortest(Math.atan2(dz, dx) - a.angle) * Math.min(1, dt * 7);
     const pace = WALK_PACE * (0.6 + 0.4 * a.scale), radius = 0.43 * a.scale;
     const ox = a.x, oz = a.z, nx = ox + dx * pace * dt, nz = oz + dz * pace * dt;
     // 分軸碰撞讓身體沿水泥邊緣滑動，不穿牆、不爬上去。
-    if (this.walkable(nx, oz, radius)) a.x = nx;
-    if (this.walkable(a.x, nz, radius)) a.z = nz;
+    let contactX=0,contactZ=0;
+    if (this.walkable(nx, oz, radius)) a.x = nx;else if (Math.abs(dx)>.001) contactX=Math.sign(dx);
+    if (this.walkable(a.x, nz, radius)) a.z = nz;else if (Math.abs(dz)>.001) contactZ=Math.sign(dz);
+    if ((contactX||contactZ) && a.id===w.agent.id) {
+      const magnitude=Math.hypot(contactX,contactZ);
+      this.touch={x:a.x+contactX/magnitude*radius,z:a.z+contactZ/magnitude*radius,born:w.time,strength:1};
+    }
     const distance = Math.hypot(a.x - ox, a.z - oz);
     a.speed = distance / dt; a.distance += distance;
     return distance;
@@ -215,7 +245,7 @@ export class ExplorationSession {
   }
   step(dt, input = this.input) {
     if (!(dt > 0)) return;
-    dt = Math.min(dt, 0.05); this.input = { x: input.x || 0, z: input.z || 0 };
+    dt = Math.min(dt, 0.05); this.input = { x: input.x || 0, z: input.z || 0,heading:input.heading };
     const w = this.world;
     if (this.dormantAt !== null && w.time - this.dormantAt >= REST_BEFORE_RAIN - 1e-7 && this.weather !== 'rain') this.startRain();
     else if (this.dormantAt === null && this.weather !== 'calm' && w.time >= this.weatherUntil) {
@@ -239,10 +269,10 @@ export class ExplorationSession {
       this.emit(w.agent.x+5,w.agent.z-4,.26,'rain'); this.nextRainHint=w.time+1.3;
     }
     if (w.time >= this.nextTap) {
-      const active = w.agents.find(a => a.id !== w.agent.id && a.phase === 'active');
+      const active = !this.practice && w.agents.find(a => a.id !== w.agent.id && a.phase === 'active');
       if (active) this.emit(active.x, active.z, 0.8);
-      else this.emit(-2, -8, 0.65, 'fall');
-      this.nextTap = w.time + 8 + w.random() * 8;
+      else this.emit(this.vibrationSource?.x??-2,this.vibrationSource?.z??-8,0.65,'fall');
+      this.nextTap = w.time + (this.practice?7:8+w.random()*8);
     }
     if (w.settings.rain && w.random() < dt * 3) this.emit(w.agent.x + (w.random() - 0.5) * 8,
       w.agent.z + (w.random() - 0.5) * 8, 0.22, 'rain');

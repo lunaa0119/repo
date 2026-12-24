@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261224-contact5';
-import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261224-contact5';
-import { stonePosition } from './ecosystem.mjs?v=20261224-contact5';
+import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261224-release1';
+import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261224-release1';
+import { stonePosition } from './ecosystem.mjs?v=20261224-release1';
 
 // 材質與造型只負責呈現；反光色是觀察光線，不是新增生物發光能力。
 export function createSpecimenRenderer(scene, renderer) {
@@ -61,6 +61,7 @@ export function createSpecimenRenderer(scene, renderer) {
     const body = mesh(membrane), core = mesh(fluid), lobe = mesh(membrane), neck = mesh(membrane);
     core.castShadow = false;
     body.geometry = geometry.clone();
+    core.geometry = geometry.clone();
     const rest = new Float32Array(body.geometry.attributes.position.array);
     const contact = new T.Mesh(new T.PlaneGeometry(2.3, 1.4), contactMaterial);
     contact.rotation.x = -Math.PI / 2; scene.add(contact);
@@ -77,19 +78,18 @@ export function createSpecimenRenderer(scene, renderer) {
       for (const [id, view] of views) view.contact.visible = view.group.visible = world.agents.some(a => a.id === id);
       for (const a of world.agents) {
         const v = getView(a.id); v.group.visible = true;
-        v.shownScale ??= a.scale;
-        v.shownScale += (a.scale - v.shownScale) * (world.stableShell?1:.15);
-        const s = v.shownScale, dormant = a.phase === 'dormant';
+        v.shownScale = a.scale;
+        const s = v.shownScale;
         const ground = groundHeight(a.x, a.z);
-        v.group.position.set(a.x, ground + (dormant ? 0.008 : BODY_PROFILE.floor) * s, a.z);
+        v.group.position.set(a.x, ground + BODY_PROFILE.floor * s, a.z);
         v.group.rotation.y = -a.angle;
         v.contact.position.set(a.x, ground + 0.0015, a.z);
         v.contact.rotation.z = -a.angle; v.contact.scale.setScalar(s);
-        const pulse = dormant ? 1 : 1 + 0.015 * Math.sin(world.time * 2.6 + a.id);
-        v.body.scale.set(BODY_PROFILE.length * s * pulse, (dormant ? 0.09 : BODY_PROFILE.height) * s, BODY_PROFILE.width * s / pulse);
-        v.core.scale.set(0.81 * s * pulse, (dormant ? 0.055 : 0.083) * s, 0.43 * s / pulse);
+        const pulse = 1 + 0.015 * Math.sin(world.time * 2.6 + a.id);
+        v.body.scale.set(BODY_PROFILE.length * s * pulse, BODY_PROFILE.height * s, BODY_PROFILE.width * s / pulse);
+        v.core.scale.set(0.81 * s * pulse, 0.083 * s, 0.43 * s / pulse);
         v.core.position.y = 0.004 * s;
-        if (world.stableShell&&!dormant) {
+        if (world.stableShell) {
           const m=bodyMetrics(world,a);v.body.scale.set(m.length,m.height,m.width);
           v.core.scale.set(m.length*.88,m.height*.48,m.width*.86);
         }
@@ -98,10 +98,15 @@ export function createSpecimenRenderer(scene, renderer) {
         const surface = v.body.geometry.attributes.position;
         for (let i = 0; i < surface.count; i++) {
           const at = i * 3, baseY = v.rest[at + 1];
-          if (baseY <= 0 || dormant) { surface.setY(i, baseY); continue; }
           const x = v.rest[at] * v.body.scale.x, z = v.rest[at + 2] * v.body.scale.z;
           const wx = a.x + Math.cos(a.angle) * x - Math.sin(a.angle) * z;
           const wz = a.z + Math.sin(a.angle) * x + Math.cos(a.angle) * z;
+          if (world.liquidBody) {
+            const top=membraneHeight(world,a,wx,wz,groundHeight);
+            const desired=baseY>0?top:Math.min(ground+BODY_PROFILE.floor*s+baseY*v.body.scale.y,top-.0003*s);
+            surface.setY(i,(desired-ground-BODY_PROFILE.floor*s)/v.body.scale.y);continue;
+          }
+          if (baseY<=0) {surface.setY(i,baseY);continue;}
           if (world.stableShell) {
             surface.setY(i,Math.max(0,(membraneHeight(world,a,wx,wz,groundHeight)-ground-BODY_PROFILE.floor*s)/v.body.scale.y));continue;
           }
@@ -113,6 +118,18 @@ export function createSpecimenRenderer(scene, renderer) {
           surface.setY(i, Math.max(0, baseY - dent / v.body.scale.y));
         }
         surface.needsUpdate = true; v.body.geometry.computeVertexNormals();
+        if (world.liquidBody) {
+          const core=v.core.geometry.attributes.position,base=geometry.attributes.position;
+          for (let i=0;i<core.count;i++) {
+            const x=base.getX(i)*v.core.scale.x,z=base.getZ(i)*v.core.scale.z;
+            const wx=a.x+Math.cos(a.angle)*x-Math.sin(a.angle)*z,wz=a.z+Math.sin(a.angle)*x+Math.cos(a.angle)*z;
+            const cap=ground+(membraneHeight(world,a,wx,wz,groundHeight)-ground)*.55;
+            const origin=ground+BODY_PROFILE.floor*s+v.core.position.y;
+            const y=Math.min(origin+base.getY(i)*v.core.scale.y,cap-(base.getY(i)<=0?.0002*s:0));
+            core.setY(i,(y-origin)/v.core.scale.y);
+          }
+          core.needsUpdate=true;v.core.geometry.computeVertexNormals();
+        }
         v.lobe.visible = v.neck.visible = Boolean(a.division);
         if (a.division) {
           const p = Math.min(1, a.division.age / a.division.duration), reach = 0.35 + p;

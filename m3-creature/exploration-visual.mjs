@@ -1,10 +1,10 @@
 import * as T from 'three';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261224-contact5';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261224-contact5';
-import { groundHeight, grain } from './surface-detail.mjs?v=20261224-contact5';
-import { agentById } from './ecosystem.mjs?v=20261224-contact5';
-import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261224-contact5';
-import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261224-contact5';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261224-release1';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261224-release1';
+import { groundHeight, grain } from './surface-detail.mjs?v=20261224-release1';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261224-release1';
+import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261224-release1';
+import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261224-release1';
 
 export function createExplorationVisual(container, session, onError) {
   const scene = new T.Scene();
@@ -53,34 +53,7 @@ export function createExplorationVisual(container, session, onError) {
   rainGeometry.setAttribute('position', new T.BufferAttribute(rainVertices, 3));
   const rain = new T.LineSegments(rainGeometry, new T.LineBasicMaterial({ color: '#c3d5d0', transparent: true, opacity: 0.35 }));
   rain.frustumCulled = false; scene.add(rain);
-  const armMaterial = new T.MeshPhysicalMaterial({ color: '#cab8d0', roughness: 0.28, transmission: 0.45, thickness: 0.02 });
-  const arms = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), armMaterial, 128 * 10);
-  arms.instanceMatrix.setUsage(T.DynamicDrawUsage); arms.frustumCulled = false; scene.add(arms);
-  const dummy = new T.Object3D(), up = new T.Vector3(0, 1, 0);
-  function syncArms(w) {
-    const actions = w.stones.filter(s => s.grab || s.drop || s.retract).slice(0, 128);
-    arms.count = actions.length * 10;
-    actions.forEach((stone, i) => {
-      const d = stone.grab ?? stone.drop ?? stone.retract, a = agentById(w, d.ownerId), rear = !!stone.drop;
-      const f = (rear ? -0.46 : d.anchorFront ?? 0.43) * a.scale, side = Math.sign(d.side || 1) * 0.34 * a.scale;
-      const start = new T.Vector3(a.x + Math.cos(a.angle) * f - Math.sin(a.angle) * side, groundHeight(a.x,a.z)+0.045 * a.scale,
-        a.z + Math.sin(a.angle) * f + Math.cos(a.angle) * side);
-      const target = habitat.contact(w, stone);
-      const reach = stone.retract&&!stone.grab&&!stone.drop?Math.max(0,1-d.age/d.duration)
-        :rear ? 1 - Math.max(0, Math.min(1, (d.age - d.landTime) / (d.duration - d.landTime)))
-        : Math.min(1, d.age / (d.duration * (d.contactFraction??.42)));
-      const end = start.clone().lerp(target, reach * reach * (3 - 2 * reach));
-      const control = start.clone().lerp(end, 0.5); control.y += 0.14 * a.scale;
-      const curve = new T.QuadraticBezierCurve3(start, control, end);
-      for (let j = 0; j < 10; j++) {
-        const p = curve.getPoint(j / 10), q = curve.getPoint((j + 1) / 10), delta = q.clone().sub(p), length = delta.length();
-        dummy.position.copy(p).add(q).multiplyScalar(0.5);
-        dummy.quaternion.setFromUnitVectors(up, length ? delta.divideScalar(length) : up);
-        const r = 0.012 * a.scale * (1 - j / 10 * 0.4);
-        dummy.scale.set(r, Math.max(length, 0.0001), r); dummy.updateMatrix(); arms.setMatrixAt(i * 10 + j, dummy.matrix);
-      }
-    }); arms.instanceMatrix.needsUpdate = true;
-  }
+  const tentacles=createTentacleRenderer(scene,(world,stone)=>habitat.contact(world,stone));
   specimens.sync(session.world);
   const mistTime = { value: 0 },mistBanks=createMistBanks(scene,session,mistTime);addLayeredMist(scene, mistTime);
   const desired = new T.Vector3(), target = new T.Vector3(), delta = new T.Vector3(), ray = new T.Raycaster();
@@ -90,7 +63,7 @@ export function createExplorationVisual(container, session, onError) {
     mistTime.value = w.time;
     finish.update(w.time);mistBanks.update(current);
     if (visualTime !== w.time) {
-      specimens.sync(w); habitat.sync(w); syncArms(w); feedback.sync(current); visualTime = w.time;
+      specimens.sync(w); habitat.sync(w); tentacles.sync(w); feedback.sync(current); visualTime = w.time;
       current.pools.forEach((p, i) => {
         pools[i].visible = p.water > 1;
         pools[i].scale.setScalar(current.poolRadius(p));

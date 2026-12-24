@@ -19,6 +19,10 @@ def main():
         "exploration.html", "exploration.css", "exploration.mjs", "exploration-world.mjs",
         "exploration-visual.mjs", "exploration-senses.mjs", "habitat-finish.mjs", "tree-form.mjs",
         "stone-shape.mjs", "shell-layout.mjs", "contact-physics.mjs", "habitat-feedback.mjs",
+        "stone-weight.mjs", "tentacle-motion.mjs", "tentacle-visual.mjs",
+        "intro-preview.html", "intro-preview.css", "intro-preview.mjs", "intro-timeline.mjs",
+        "perception-control.mjs",
+        "start.html", "start.css", "experience-flow.mjs",
         "vendor/rapier-0.21.0/rapier.mjs", "vendor/rapier-0.21.0/LICENSE", "vendor/rapier-0.21.0/README.md",
     )]
     files += ["m2-species/vendor/" + name for name in (

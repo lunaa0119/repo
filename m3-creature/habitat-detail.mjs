@@ -1,9 +1,9 @@
 import * as T from 'three';
-import { createSurfaceMaps, grain, relief, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261224-contact5';
-import { stoneRenderPose, shellSupport } from './specimen-contact.mjs?v=20261224-contact5';
-import { underBody } from './ecosystem.mjs?v=20261224-contact5';
-import { createGrass } from './grass-visual.mjs?v=20261224-contact5';
-import {rockGeometry,rockBounds,rockRotation} from './stone-shape.mjs?v=20261224-contact5';
+import { createSurfaceMaps, grain, relief, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261224-release1';
+import { stoneRenderPose, shellSupport } from './specimen-contact.mjs?v=20261224-release1';
+import { underBody } from './ecosystem.mjs?v=20261224-release1';
+import { createGrass } from './grass-visual.mjs?v=20261224-release1';
+import {rockGeometry,rockBounds,rockRotation} from './stone-shape.mjs?v=20261224-release1';
 
 export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld) {
   const edge = initialWorld.habitat?.bounds ?? { x: 10.2, z: 7.2 };

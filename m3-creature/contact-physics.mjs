@@ -1,7 +1,8 @@
 import RAPIER from './vendor/rapier-0.21.0/rapier.mjs';
-import {rockSamples,rockBounds,rockRotation} from './stone-shape.mjs?v=20261224-contact5';
-import {stableStoneTarget,membraneHeight,bodyMetrics} from './specimen-contact.mjs?v=20261224-contact5';
-import {groundHeight} from './surface-detail.mjs?v=20261224-contact5';
+import {rockSamples,rockBounds,rockRotation} from './stone-shape.mjs?v=20261224-release1';
+import {stableStoneTarget} from './specimen-contact.mjs?v=20261224-release1';
+import {groundHeight} from './surface-detail.mjs?v=20261224-release1';
+import {stoneWeight,limitStoneMotion} from './stone-weight.mjs?v=20261224-release1';
 
 let initialized;
 export async function initContactPhysics() {await (initialized??=RAPIER.init());}
@@ -9,7 +10,7 @@ const attached=s=>!!(s.carrier||s.grab||s.drop);
 
 export class ContactPhysics {
   constructor(world) {
-    this.source=world;this.engine=new RAPIER.World({x:0,y:-4.5,z:0});this.entries=new Map();this.bodies=new Map();
+    this.source=world;this.engine=new RAPIER.World({x:0,y:-4.5,z:0});this.entries=new Map();
     this.engine.numSolverIterations=8;this.engine.timestep=1/60;
     world.physicalPoses=new Map();world.contactPhysics=this;
     const edge=world.habitat.bounds;
@@ -45,51 +46,21 @@ export class ContactPhysics {
       this.engine.removeRigidBody(e.body);this.entries.delete(id);w.physicalPoses.delete(id);
     }
     for (const {s} of near.slice(0,640)) if (!this.entries.has(s.id)) {
-      const target=s.restPose??stableStoneTarget(w,s,groundHeight),type=attached(s)?RAPIER.RigidBodyType.KinematicPositionBased:RAPIER.RigidBodyType.Dynamic;
+      const target=s.restPose??stableStoneTarget(w,s,groundHeight),type=attached(s)?RAPIER.RigidBodyType.KinematicPositionBased:RAPIER.RigidBodyType.Dynamic,weight=stoneWeight(s);
       const desc=(attached(s)?RAPIER.RigidBodyDesc.kinematicPositionBased():RAPIER.RigidBodyDesc.dynamic())
-        .setTranslation(target.x,target.y,target.z).setRotation(target.rotation).setLinearDamping(2.5).setAngularDamping(3.5).setCcdEnabled(true);
+        .setTranslation(target.x,target.y,target.z).setRotation(target.rotation).setLinearDamping(weight.linear).setAngularDamping(weight.angular).setCcdEnabled(true);
       const body=this.engine.createRigidBody(desc),points=new Float32Array(rockSamples(s).flatMap(p=>[p.x,p.y,p.z]));
       const collider=RAPIER.ColliderDesc.convexHull(points);
       if (!collider) {this.engine.removeRigidBody(body);continue;}
-      const shape=this.engine.createCollider(collider.setFriction(.95).setRestitution(.015).setDensity(1).setContactSkin(.0005),body);
-      this.entries.set(s.id,{stone:s,body,collider:shape,type,angularRest:0});
+      const shape=this.engine.createCollider(collider.setFriction(weight.friction).setRestitution(weight.restitution).setDensity(weight.density).setContactSkin(.0005),body);
+      this.entries.set(s.id,{stone:s,body,collider:shape,type,weight});
     }
     this.refreshAt=w.time;
-  }
-  bodySurface(a) {
-    const w=this.source,m=bodyMetrics(w,a),verts=[],indices=[],rings=9,sectors=32,c=Math.cos(a.angle),s=Math.sin(a.angle);
-    for (let ring=0;ring<=rings;ring++) for (let j=0;j<sectors;j++) {
-      const angle=j/sectors*Math.PI*2,r=ring/rings,ripple=1+.047*Math.sin(angle*5)+.022*Math.sin(angle*9+.4);
-      const x=Math.cos(angle)*r*m.length*ripple,z=Math.sin(angle)*r*m.width*ripple;
-      const wx=a.x+c*x-s*z,wz=a.z+s*x+c*z;
-      verts.push(x,membraneHeight(w,a,wx,wz,groundHeight)-groundHeight(a.x,a.z),z);
-      if (ring<rings) {const i=ring*sectors+j,n=ring*sectors+(j+1)%sectors;
-        indices.push(i,n,i+sectors,n,n+sectors,i+sectors);}
-    }
-    return {verts:new Float32Array(verts),indices:new Uint32Array(indices)};
-  }
-  syncBodies() {
-    const w=this.source,a=w.agent;
-    for (const agent of w.agents) {
-      if (agent.phase==='dormant'||Math.hypot(agent.x-a.x,agent.z-a.z)>10) continue;
-      const surface=this.bodySurface(agent);
-      let entry=this.bodies.get(agent.id);
-      if (!entry) {
-        const body=this.engine.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(agent.x,groundHeight(agent.x,agent.z),agent.z));
-        const collider=this.engine.createCollider(RAPIER.ColliderDesc.trimesh(surface.verts,surface.indices).setFriction(.7).setContactSkin(.0005),body);
-        entry={body,collider};this.bodies.set(agent.id,entry);
-      } else entry.collider.setShape(new RAPIER.TriMesh(surface.verts,surface.indices));
-      entry.body.setNextKinematicTranslation({x:agent.x,y:groundHeight(agent.x,agent.z),z:agent.z});
-      entry.body.setNextKinematicRotation({x:0,y:-Math.sin(agent.angle/2),z:0,w:Math.cos(agent.angle/2)});
-    }
-    for (const [id,e] of this.bodies) if (!w.agents.some(b=>b.id===id&&b.phase==='active'&&Math.hypot(b.x-a.x,b.z-a.z)<=10)) {
-      this.engine.removeRigidBody(e.body);this.bodies.delete(id);
-    }
   }
   step(dt) {
     const w=this.source;
     if (w.time-this.refreshAt>.25 || !this.entries.size) this.refresh();
-    this.syncBodies();
+    // 液態本體沒有推擠地面石頭的剛體外殼；承托交給共用膜面與主動吸附。
     const targets=new Map();
     for (const [id,e] of this.entries) {
       const s=e.stone,isAttached=attached(s),type=isAttached?RAPIER.RigidBodyType.KinematicPositionBased:RAPIER.RigidBodyType.Dynamic;
@@ -104,7 +75,9 @@ export class ContactPhysics {
         const body=this.entries.get(id).body;
         body.setNextKinematicTranslation({x:target.x,y:target.y,z:target.z});body.setNextKinematicRotation(target.rotation);
       }
+      for (const e of this.entries.values()) if (!attached(e.stone)) limitStoneMotion(e.body,e.weight);
       this.engine.timestep=dt/steps;this.engine.step();
+      for (const e of this.entries.values()) if (!attached(e.stone)) limitStoneMotion(e.body,e.weight);
     }
     for (const [id,e] of this.entries) {
       const s=e.stone,p=e.body.translation(),q=e.body.rotation(),base=targets.get(id),bounds=rockBounds(s);

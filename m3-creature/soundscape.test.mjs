@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createContactTracker, soundActivity, createSoundscape } from './soundscape.mjs';
+import { createContactTracker, soundActivity, createSoundscape,pulseAudio } from './soundscape.mjs';
 import { createWorld, createScenario, stepWorld } from './ecosystem.mjs';
 
 test('觸手首次接觸與落地各響一次，完成取石時不重播', () => {
@@ -42,7 +42,7 @@ test('真實模擬會產生取放石聲，重建世界不會補播舊事件', ()
 
 test('實際聲道預設增益、靜音與防止敲擊疊音', async () => {
   const originals = { Audio: globalThis.Audio, AudioContext: globalThis.AudioContext, fetch: globalThis.fetch };
-  const gains = [], media = [], sources = [], filters = [];
+  const gains = [], media = [], sources = [], filters = [],panners=[];
   function node() { return { connect() { return this; }, disconnect() {} }; }
   class Context {
     state = 'running'; currentTime = 0; destination = {};
@@ -52,6 +52,7 @@ test('實際聲道預設增益、靜音與防止敲擊疊音', async () => {
       gains.push(result); return result;
     }
     createMediaElementSource() { return node(); }
+    createStereoPanner() {const result={...node(),pan:{value:0}};panners.push(result);return result;}
     createBiquadFilter() {
       const result = { ...node(), Q: { value: 0 }, frequency: { value: 0,
         setTargetAtTime(v) { this.value = v; } } };
@@ -87,13 +88,22 @@ test('實際聲道預設增益、靜音與防止敲擊疊音', async () => {
     sound.knock(); sound.knock();
     assert.equal(sources.length, 1);
     assert.equal(gains[2].gain.value, 0.17);
+    assert.equal(panners[0].pan.value,0);sources[0].onended();
+    sound.knock({pan:-.8,gainScale:.5});assert.equal(panners[1].pan.value,-.8);assert.equal(gains[3].gain.value,.085);
     sound.update(world, { hidden: true });
     assert.ok(media.every(m => m.paused));
     assert.equal(gains[0].gain.value, 0);
     assert.equal(gains[1].gain.value, 0);
-    sound.knock(); assert.equal(sources.length, 1);
+    sound.knock(); assert.equal(sources.length, 2);
     sound.update(world); assert.ok(media.every(m => !m.paused));
     await sound.setEnabled(false);
     assert.ok(media.every(m => m.paused));
   } finally { sound.dispose(); Object.assign(globalThis, originals); }
+});
+
+test('事件聲道與來源左右一致，遠處較輕且不超過敲石預設音量',()=>{
+  const a={x:0,z:0},left=pulseAudio({x:0,z:-2,strength:.8},a,0),right=pulseAudio({x:0,z:2,strength:.8},a,0);
+  assert.equal(left.pan,-1);assert.equal(right.pan,1);
+  assert.ok(pulseAudio({x:0,z:8,strength:.8},a,0).gainScale<right.gainScale);
+  assert.ok(right.gainScale<=1);
 });

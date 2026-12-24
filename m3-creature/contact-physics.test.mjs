@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ContactPhysics,initContactPhysics} from './contact-physics.mjs';
-import {membraneHeight} from './specimen-contact.mjs?v=20261224-contact5';
-import {rotatedRockSamples} from './stone-shape.mjs?v=20261224-contact5';
-import {groundHeight} from './surface-detail.mjs?v=20261224-contact5';
+import {membraneHeight} from './specimen-contact.mjs?v=20261224-release1';
+import {rotatedRockSamples} from './stone-shape.mjs?v=20261224-release1';
+import {groundHeight} from './surface-detail.mjs?v=20261224-release1';
 
 await initContactPhysics();
 function fixture(active=false) {
   const a={id:0,x:active?0:2.7,z:active?0:2.7,angle:0,scale:1,phase:active?'active':'dormant',speed:0,water:170};
   const make=id=>({id,x:0,z:0,size:.18,shape:1,rotation:0,water:0,carrier:null,grab:null,drop:null});
-  return {time:0,stableShell:true,agent:a,agents:[a],stones:[make(0),make(1)],habitat:{bounds:{x:4,z:4},obstacles:[],trees:[]}};
+  return {time:0,stableShell:true,liquidBody:true,agent:a,agents:[a],stones:[make(0),make(1)],habitat:{bounds:{x:4,z:4},obstacles:[],trees:[]}};
 }
 function run(p,w,n=120) {for(let i=0;i<n;i++){w.time+=1/60;p.step(1/60);}}
 
@@ -29,15 +29,31 @@ test('真實重力使石頭落地，石頭互撞後不穿透，離開物理系�
   } finally {p.dispose();}
 });
 
-test('身體移近地面鬆石時會推開或托起，石頭不留在腹部中央',()=>{
+test('液態身體滑過石底時不額外推動石頭，膜面在石頭處攤薄',()=>{
   const w=fixture(true);w.agent.x=-1;w.agent.speed=.5;w.stones=w.stones.slice(0,1);
+  const control=fixture(true);control.agent.x=-1;control.stones=control.stones.slice(0,1);
+  const p=new ContactPhysics(w),baseline=new ContactPhysics(control);
+  try {
+    for(let i=0;i<240;i++) {if(i<120) w.agent.x+=1/120;w.time+=1/60;control.time=w.time;p.step(1/60);baseline.step(1/60);}
+    const pose=w.physicalPoses.get(0),other=control.physicalPoses.get(0);
+    assert.ok(Math.hypot(pose.x-other.x,pose.z-other.z)<1e-5);
+    assert.ok(membraneHeight(w,w.agent,pose.x,pose.z,groundHeight)<groundHeight(pose.x,pose.z)+.005);
+    assert.ok(membraneHeight(w,w.agent,.5,.1,groundHeight)>groundHeight(.5,.1)+.04);
+  } finally {p.dispose();baseline.dispose();}
+});
+
+test('相同撞擊下大石比小石難移動，強烈撞擊也不會把大石高速拋飛',()=>{
+  const w=fixture();Object.assign(w.stones[0],{size:.08,x:-1});Object.assign(w.stones[1],{size:.27,x:1});
   const p=new ContactPhysics(w);
   try {
-    for(let i=0;i<240;i++) {if(i<120) w.agent.x+=1/120;w.time+=1/60;p.step(1/60);}
-    const pose=w.physicalPoses.get(0);
-    const outside=Math.hypot((pose.x-w.agent.x)/.7,(pose.z-w.agent.z)/.4)>1;
-    const above=pose.y>=membraneHeight(w,w.agent,pose.x,pose.z,groundHeight);
-    assert.ok(outside||above);
+    run(p,w,120);const small=p.entries.get(0).body,large=p.entries.get(1).body;
+    assert.ok(large.mass()>small.mass()*50);
+    const before=[small.translation().x,large.translation().x];
+    for (const b of [small,large]) b.applyImpulse({x:.003,y:0,z:0},true);
+    run(p,w,30);
+    assert.ok(Math.abs(small.translation().x-before[0])>Math.abs(large.translation().x-before[1])+.005);
+    large.applyImpulse({x:100,y:100,z:0},true);run(p,w,1);
+    const v=large.linvel();assert.ok(Math.hypot(v.x,v.z)<=.075001);assert.ok(v.y<=.045001);
   } finally {p.dispose();}
 });
 
