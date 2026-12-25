@@ -1,7 +1,7 @@
 // 只計算畫面的承托與凹陷；不改動行為、水量或石頭的水平座標。
-import { stonePosition, BODY_FOOTPRINT } from './ecosystem.mjs?v=20261225-forest6b';
-import {rockBounds,rockRadius,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261225-forest6b';
-import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261225-forest6b';
+import { stonePosition, BODY_FOOTPRINT } from './ecosystem.mjs?v=20261225-bark7c';
+import {rockBounds,rockRadius,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261225-bark7c';
+import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261225-bark7c';
 
 export const BODY_PROFILE = Object.freeze({ ...BODY_FOOTPRINT, height: 0.125, floor: 0.008 });
 const ease = t => { const p = Math.max(0, Math.min(1, t)); return p * p * (3 - 2 * p); };

@@ -1,9 +1,9 @@
 import * as T from 'three';
-import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261225-forest6b';
-import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261225-forest6b';
-import { stonePosition } from './ecosystem.mjs?v=20261225-forest6b';
-import {createCreatureMembrane} from './creature-material.mjs?v=20261225-forest6b';
-import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261225-forest6b';
+import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261225-bark7c';
+import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261225-bark7c';
+import { stonePosition } from './ecosystem.mjs?v=20261225-bark7c';
+import {createCreatureMembrane} from './creature-material.mjs?v=20261225-bark7c';
+import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261225-bark7c';
 
 // 材質與造型只負責呈現；反光色是觀察光線，不是新增生物發光能力。
 export function createSpecimenRenderer(scene, renderer) {

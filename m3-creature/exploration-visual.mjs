@@ -1,12 +1,12 @@
 import * as T from 'three';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-forest6b';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-forest6b';
-import { groundHeight, grain } from './surface-detail.mjs?v=20261225-forest6b';
-import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-forest6b';
-import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-forest6b';
-import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-forest6b';
-import {macroFraming} from './visual-style.mjs?v=20261225-forest6b';
-import {createMacroOptics} from './macro-optics.mjs?v=20261225-forest6b';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-bark7c';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-bark7c';
+import { groundHeight, grain } from './surface-detail.mjs?v=20261225-bark7c';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-bark7c';
+import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-bark7c';
+import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-bark7c';
+import {macroFraming} from './visual-style.mjs?v=20261225-bark7c';
+import {createMacroOptics} from './macro-optics.mjs?v=20261225-bark7c';
 
 export function createExplorationVisual(container, session, onError) {
   const scene = new T.Scene();
@@ -62,7 +62,9 @@ export function createExplorationVisual(container, session, onError) {
   specimens.sync(session.world);
   const mistTime = { value: 0 },mistBanks=createMistBanks(scene,session,mistTime);addLayeredMist(scene, mistTime);
   const desired = new T.Vector3(), target = new T.Vector3(), delta = new T.Vector3(), ray = new T.Raycaster();
-  let cameraReady = false, visualTime = -1;
+  ray.firstHitOnly=true;
+  const focusRay=new T.Raycaster(),focusDirection=new T.Vector3();focusRay.firstHitOnly=true;
+  let cameraReady = false, visualTime = -1,focusDistance=2.5;
   function render(current, yaw, pitch, dt, paused, zoom=1) {
     const w = current.world, a = w.agent;
     mistTime.value = w.time;
@@ -105,7 +107,11 @@ export function createExplorationVisual(container, session, onError) {
     const fall = current.pulses.findLast(p => p.kind === 'fall');
     falling.visible = !!fall && w.time - fall.born < 1.3;
     if (fall) falling.position.set(fall.x, 0.06 + Math.abs(Math.sin((w.time - fall.born) * 7)) * Math.max(0, 1 - (w.time - fall.born)) * 0.3, fall.z);
-    optics.render(scene,camera,camera.position.distanceTo(target),{sunlight,time:w.time,weather:current.weather,fogDensity:scene.fog.density});
+    let focusGoal=camera.position.distanceTo(target);
+    if(pitch<-.12){camera.getWorldDirection(focusDirection);focusRay.set(camera.position,focusDirection);focusRay.far=24;
+      focusGoal=focusRay.intersectObjects(blockers,false)[0]?.distance??12;}
+    focusDistance+=(focusGoal-focusDistance)*(1-Math.exp(-dt*5));
+    optics.render(scene,camera,focusDistance,{sunlight,time:w.time,weather:current.weather,fogDensity:scene.fog.density});
   }
   function resize() { renderer.setPixelRatio(pixelRatio()); renderer.setSize(container.clientWidth, container.clientHeight); camera.aspect = container.clientWidth / container.clientHeight; camera.updateProjectionMatrix(); optics.resize(); }
   resize();

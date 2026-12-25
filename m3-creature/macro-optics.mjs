@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {createVolumetricLight} from './volumetric-light.mjs?v=20261225-forest6b';
+import {createVolumetricLight} from './volumetric-light.mjs?v=20261225-bark7c';
 
 // 共用深度的單次景深與局部接觸遮蔽；不額外重畫整個棲地。
 export function createMacroOptics(renderer) {

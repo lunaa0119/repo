@@ -1,5 +1,6 @@
 import * as T from '../m2-species/vendor/three.module.js';
-import { grain, noise, relief } from './surface-detail.mjs?v=20261225-forest6b';
+import { grain, noise, relief } from './surface-detail.mjs?v=20261225-bark7c';
+import {carveRebarExposure} from './rebar-form.mjs?v=20261225-bark7c';
 
 const key=(x,y,z)=>`${x.toFixed(5)},${y.toFixed(5)},${z.toFixed(5)}`;
 function smoothNormals(geometry) {
@@ -75,5 +76,6 @@ export function createRuinSlab(p, seed = 0,{detail=true}={}) {
       Math.max(-p.d / 2, Math.min(p.d / 2, z)));
   }
   geometry.computeVertexNormals(); geometry.computeBoundingBox();
-  return detail?roughSurface(geometry,p,seed):geometry;
+  const result=detail?roughSurface(geometry,p,seed):geometry;
+  carveRebarExposure(result,p,seed);smoothNormals(result);return result;
 }

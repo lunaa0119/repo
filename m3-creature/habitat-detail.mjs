@@ -1,11 +1,11 @@
 import * as T from 'three';
-import { createSurfaceMaps, grain, relief, groundHeight,groundMeshData, softContactTexture } from './surface-detail.mjs?v=20261225-forest6b';
-import { stoneRenderPose, shellSupport } from './specimen-contact.mjs?v=20261225-forest6b';
-import { underBody } from './ecosystem.mjs?v=20261225-forest6b';
-import { createGrass } from './grass-visual.mjs?v=20261225-forest6b';
-import {rockGeometry,rockBounds,rockRotation} from './stone-shape.mjs?v=20261225-forest6b';
-import {groundStoneTarget} from './specimen-contact.mjs?v=20261225-forest6b';
-import {createGroundGravel} from './ground-gravel.mjs?v=20261225-forest6b';
+import { createSurfaceMaps, grain, relief, groundHeight,groundMeshData, softContactTexture } from './surface-detail.mjs?v=20261225-bark7c';
+import { stoneRenderPose, shellSupport } from './specimen-contact.mjs?v=20261225-bark7c';
+import { underBody } from './ecosystem.mjs?v=20261225-bark7c';
+import { createGrass } from './grass-visual.mjs?v=20261225-bark7c';
+import {rockGeometry,rockBounds,rockRotation} from './stone-shape.mjs?v=20261225-bark7c';
+import {groundStoneTarget} from './specimen-contact.mjs?v=20261225-bark7c';
+import {createGroundGravel} from './ground-gravel.mjs?v=20261225-bark7c';
 
 export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld) {
   const edge = initialWorld.habitat?.bounds ?? { x: 10.2, z: 7.2 };

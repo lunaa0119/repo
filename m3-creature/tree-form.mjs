@@ -34,19 +34,26 @@ export function taperedBranch(points,baseRadius,tipRadius,segments=22) {
 }
 
 export function mergeTreeParts(parts) {
-  const result=new T.BufferGeometry(), expanded=parts.map(g=>g.index?g.toNonIndexed():g);
+  const result=new T.BufferGeometry(),vertexCount=parts.reduce((n,g)=>n+g.attributes.position.count,0);
   for (const name of ['position','normal','uv']) {
-    const length=expanded.reduce((n,g)=>n+g.attributes[name].array.length,0), data=new Float32Array(length);
+    const length=parts.reduce((n,g)=>n+g.attributes[name].array.length,0), data=new Float32Array(length);
     let offset=0;
-    for (const g of expanded) { const a=g.attributes[name].array; data.set(a,offset); offset+=a.length; }
+    for (const g of parts) { const a=g.attributes[name].array; data.set(a,offset); offset+=a.length; }
     result.setAttribute(name,new T.BufferAttribute(data,name==='uv'?2:3));
   }
-  for (const g of new Set([...parts,...expanded])) g.dispose();
+  const indexCount=parts.reduce((n,g)=>n+(g.index?.count??g.attributes.position.count),0);
+  const indices=vertexCount>65535?new Uint32Array(indexCount):new Uint16Array(indexCount);
+  let vertexOffset=0,indexOffset=0;
+  for(const g of parts){const count=g.index?.count??g.attributes.position.count;
+    for(let i=0;i<count;i++)indices[indexOffset++]=(g.index?g.index.getX(i):i)+vertexOffset;
+    vertexOffset+=g.attributes.position.count;}
+  result.setIndex(new T.BufferAttribute(indices,1));
+  for (const g of new Set(parts)) g.dispose();
   result.computeBoundingBox(); result.computeBoundingSphere(); return result;
 }
 
-export function createTreeStem(seed=0) {
-  const stem=new T.CylinderGeometry(.17,1.35,13,40,44), p=stem.attributes.position;
+export function createTreeStem(seed=0,{near=false}={}) {
+  const stem=new T.CylinderGeometry(.17,1.35,13,near?128:40,near?160:44), p=stem.attributes.position;
   for (let i=0;i<p.count;i++) {
     const y=p.getY(i), t=(y+6.5)/13, angle=Math.atan2(p.getZ(i),p.getX(i));
     const radius=1.12*Math.pow(1-.9*t,.9)*(1+.24*Math.exp(-t*12));
@@ -58,7 +65,7 @@ export function createTreeStem(seed=0) {
   }
   const trunkUV=stem.attributes.uv;
   for(let i=0;i<trunkUV.count;i++) trunkUV.setY(i,trunkUV.getY(i)*4.3);
-  stem.computeVertexNormals(); const parts=[stem];
+  stem.computeVertexNormals();const trunkCount=stem.index?stem.index.count:p.count,parts=[stem];
   crownSites(seed).slice(0,5).forEach((site,i) => {
     const end=new T.Vector3(site.x,site.y-6.5,site.z), start=site.base;
     const mid=start.clone().lerp(end,.52); mid.y-=.38+seed*.05;
@@ -75,7 +82,9 @@ export function createTreeStem(seed=0) {
       parts.push(taperedBranch([root,middle,tip],site.radius*.32,.004,14));
     }
   });
-  return mergeTreeParts(parts);
+  const result=mergeTreeParts(parts);
+  result.addGroup(0,trunkCount,0);result.addGroup(trunkCount,result.index.count-trunkCount,1);
+  return result;
 }
 
 export function createTreeRoot(seed=0,heightAt=()=>0,length=2.8,baseRadius=.21) {

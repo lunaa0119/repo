@@ -1,11 +1,11 @@
 import * as T from 'three';
 import { OrbitControls } from '../m2-species/vendor/OrbitControls.js';
-import { createWorld, createScenario, stepWorld, humidityAt, sensorPositions, moveSource, bounds, agentById, shellCoverage, totalWater } from './ecosystem.mjs?v=20261225-forest6b';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-forest6b';
-import { createSoundscape } from './soundscape.mjs?v=20261225-forest6b';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-forest6b';
-import { groundHeight } from './surface-detail.mjs?v=20261225-forest6b';
-import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-forest6b';
+import { createWorld, createScenario, stepWorld, humidityAt, sensorPositions, moveSource, bounds, agentById, shellCoverage, totalWater } from './ecosystem.mjs?v=20261225-bark7c';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-bark7c';
+import { createSoundscape } from './soundscape.mjs?v=20261225-bark7c';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-bark7c';
+import { groundHeight } from './surface-detail.mjs?v=20261225-bark7c';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-bark7c';
 
 const $ = id => document.getElementById(id);
 addEventListener('error', event => { $('error').hidden = false; $('error').textContent = `執行錯誤：${event.message}`; });
