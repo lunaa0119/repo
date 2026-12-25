@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {createVolumetricLight} from './volumetric-light.mjs?v=20261225-refine8c';
+import {createVolumetricLight} from './volumetric-light.mjs?v=20261225-canopy9b';
 
 // 共用深度的單次景深與局部接觸遮蔽；不額外重畫整個棲地。
 export function createMacroOptics(renderer) {
@@ -81,7 +81,7 @@ export function createMacroOptics(renderer) {
   const post = new T.Scene(); post.add(new T.Mesh(new T.PlaneGeometry(2, 2), material));
   return {
     resize() { renderer.getDrawingBufferSize(size); target.setSize(size.x, size.y);
-      uniforms.uTexel.value.set(1 / size.x, 1 / size.y); uniforms.uRadius.value = Math.min(4, size.x / 620);shafts.resize(); },
+      uniforms.uTexel.value.set(1 / size.x, 1 / size.y); uniforms.uRadius.value = Math.min(2, size.x / 1100);shafts.resize(); },
     render(scene, camera, focus,atmosphere) {
       uniforms.uNear.value = camera.near; uniforms.uFar.value = camera.far; uniforms.uFocus.value = focus;
       uniforms.uInverseProjection.value.copy(camera.projectionMatrixInverse);

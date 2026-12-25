@@ -1,6 +1,6 @@
-import * as T from '../m2-species/vendor/three.module.js';
-import {noise} from './terrain.mjs?v=20261225-refine8c';
-import {indexSurface} from './surface-mesh.mjs?v=20261225-refine8c';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
+import {noise} from './terrain.mjs?v=20261225-canopy9b';
+import {indexSurface} from './surface-mesh.mjs?v=20261225-canopy9b';
 
 // Poly Haven / Rob Tuytel, Concrete Floor 02 (CC0). Local assets, no runtime CDN.
 export function createConcreteMaterial(anisotropy=4) {
@@ -13,18 +13,20 @@ export function createConcreteMaterial(anisotropy=4) {
   }
   const map=texture('color-2k.jpg',true),normalMap=texture('normal-gl-2k.jpg');
   const arm=texture('ao-rough-metal-2k.jpg');
+  for(const detail of [map,normalMap,arm])detail.repeat.set(3,3);
   const material=new T.MeshStandardMaterial({map,normalMap,roughnessMap:arm,aoMap:arm,vertexColors:true,
-    color:'#d6d4cd',roughness:1,metalness:0,normalScale:new T.Vector2(1.3,1.3),aoMapIntensity:.8,envMapIntensity:.45});
+    color:'#e2e2e2',roughness:1,metalness:0,normalScale:new T.Vector2(.85,.85),aoMapIntensity:.60,envMapIntensity:.65});
   material.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 vConcretePoint;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvConcretePoint=position;');
     shader.fragmentShader='varying vec3 vConcretePoint;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-      // Preserve scan detail without making every surface equally speckled.
-      float surfacePatch=.5+.25*sin(vConcretePoint.x*2.2+sin(vConcretePoint.z*3.1))+.25*cos(vConcretePoint.y*4.7-vConcretePoint.z);
-      diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*0.42,0.13+surfacePatch*.14);`);
+      // Neutral pale mortar; scan luminance still supplies fine mineral variation.
+      float mortarLuma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+      float mortarValue=clamp(.43+(mortarLuma-.2)*.38,.33,.59);
+      diffuseColor.rgb=vec3(mortarValue);`);
   };
-  material.customProgramCacheKey=()=> 'stone-mu-weathered-concrete-v1';return material;
+  material.customProgramCacheKey=()=> 'stone-mu-pale-fine-concrete-v2';return material;
 }
 
 // Use one two-unit tile on all faces: extruded side walls otherwise stretch a
@@ -48,9 +50,9 @@ export function projectConcreteUV(geometry) {
   for(let i=0;i<p.count;i++) {
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
     const damp=Math.exp(-Math.max(0,y-box.min.y)*4),stain=noise(x*1.7+z*.8,y*2.3,817);
-    const exposed=1-Math.abs(n.getY(i)),brightness=.88+noise(x*5+z,y*4+z*2,819)*.14;
-    c.setRGB(brightness*(1-damp*.19),brightness*(1-damp*.14),brightness*(1-damp*.23));
-    c.lerp(new T.Color(.39,.36,.29),damp*stain*.25+exposed*.045);
+    const exposed=1-Math.abs(n.getY(i)),brightness=.94+noise(x*5+z,y*4+z*2,819)*.07;
+    c.setScalar(brightness*(1-damp*.11));
+    c.lerp(new T.Color(.52,.52,.52),damp*stain*.10+exposed*.025);
     colours.set([c.r,c.g,c.b],i*3);
   }
   geo.setAttribute('color',new T.BufferAttribute(colours,3));return indexSurface(geo);
