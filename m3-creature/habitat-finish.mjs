@@ -1,11 +1,11 @@
 import * as T from 'three';
-import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261225-canopy9c';
-import { createTreeStem, createTreeRoot, canopySpray,mergeTreeParts,CANOPY_LEAF_COUNT } from './tree-form.mjs?v=20261225-canopy9c';
-import {createRuinSlab,createRuinPost} from './ruin-form.mjs?v=20261225-canopy9c';
-import {createConcreteMaterial,projectConcreteUV} from './concrete-material.mjs?v=20261225-canopy9c';
-import {createBarkMaterial} from './bark-material.mjs?v=20261225-canopy9c';
-import {createRebarCage,exposureProfile,exposureMask} from './rebar-form.mjs?v=20261225-canopy9c';
-import {accelerateStaticGeometry} from './spatial-acceleration.mjs?v=20261225-canopy9c';
+import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261225-canopy9d';
+import { createTreeStem, createTreeRoot, canopySpray,mergeTreeParts,CANOPY_LEAF_COUNT } from './tree-form.mjs?v=20261225-canopy9d';
+import {createRuinSlab,createRuinPost} from './ruin-form.mjs?v=20261225-canopy9d';
+import {createConcreteMaterial,projectConcreteUV} from './concrete-material.mjs?v=20261225-canopy9d';
+import {createBarkMaterial} from './bark-material.mjs?v=20261225-canopy9d';
+import {createRebarCage,exposureProfile,exposureMask} from './rebar-form.mjs?v=20261225-canopy9d';
+import {accelerateStaticGeometry} from './spatial-acceleration.mjs?v=20261225-canopy9d';
 
 function mossTexture() {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;

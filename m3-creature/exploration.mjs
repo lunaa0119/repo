@@ -1,10 +1,10 @@
-import { ExplorationSession } from './exploration-world.mjs?v=20261225-canopy9c';
-import { createExplorationVisual } from './exploration-visual.mjs?v=20261225-canopy9c';
-import { drawSenses } from './exploration-senses.mjs?v=20261225-canopy9c';
-import { createSoundscape } from './soundscape.mjs?v=20261225-canopy9c';
-import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261225-canopy9c';
-import {steeringInput,relativeSignal,directionLabel} from './perception-control.mjs?v=20261225-canopy9c';
-import {CAMERA,zoomCamera,moistureDirection} from './visual-style.mjs?v=20261225-canopy9c';
+import { ExplorationSession } from './exploration-world.mjs?v=20261225-canopy9d';
+import { createExplorationVisual } from './exploration-visual.mjs?v=20261225-canopy9d';
+import { drawSenses } from './exploration-senses.mjs?v=20261225-canopy9d';
+import { createSoundscape } from './soundscape.mjs?v=20261225-canopy9d';
+import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261225-canopy9d';
+import {steeringInput,relativeSignal,directionLabel} from './perception-control.mjs?v=20261225-canopy9d';
+import {CAMERA,zoomCamera,moistureDirection} from './visual-style.mjs?v=20261225-canopy9d';
 
 const $ = id => document.getElementById(id), stage = $('landscape'), senses = $('senses');
 function fail(error) { $('error').hidden = false; $('error').textContent = `棲地未能正常載入：${error?.message ?? error}。請重新開啟此頁。`; }

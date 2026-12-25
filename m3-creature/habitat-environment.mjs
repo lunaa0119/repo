@@ -1,5 +1,5 @@
 import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
-import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261225-canopy9c';
+import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261225-canopy9d';
 
 // A linear HDR sky/woodland probe, aligned with the scene's actual sun.
 // Broad studio rectangles would read as chrome on a very thin liquid film.
