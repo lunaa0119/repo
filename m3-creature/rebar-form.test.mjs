@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
 import {ribbedRebar,createRebarCage,exposureProfile,exposureMask} from './rebar-form.mjs';
 import {createRuinSlab} from './ruin-form.mjs';
 

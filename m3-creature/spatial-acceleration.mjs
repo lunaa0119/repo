@@ -1,4 +1,4 @@
-import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
 import {computeBoundsTree,disposeBoundsTree,acceleratedRaycast,SAH} from './vendor/three-mesh-bvh-0.10.1/index.mjs';
 
 let installed=false;

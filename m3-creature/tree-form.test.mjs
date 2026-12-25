@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createTreeStem,createTreeRoot,crownSites,canopySpray,CANOPY_LEAF_COUNT} from './tree-form.mjs';
-import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
 
 test('分叉樹形有完整且有限的頂點、法線與UV，近地輪廓留在既有碰撞半徑內',()=>{
   for (let seed=0;seed<6;seed++) {

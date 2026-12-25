@@ -1,4 +1,4 @@
-import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
 
 // Weld only identical attribute tuples: UV/material boundaries stay split.
 // This keeps the relief affordable without changing any triangle or normal.

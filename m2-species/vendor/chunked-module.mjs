@@ -5,7 +5,7 @@ const signalProgress=()=>globalThis.dispatchEvent?.(new CustomEvent('stone-mu:lo
 async function download(url,expected) {
   let failure;
   for(let attempt=0;attempt<3;attempt++) {
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
     try {
       const response=await fetch(url,{signal:controller.signal,cache:attempt?'reload':'default'});
       if(!response.ok)throw Error(`HTTP ${response.status}`);
@@ -28,10 +28,21 @@ export function loadChunkedModule(manifestURL) {
       while(next<manifest.parts.length){const index=next++,part=manifest.parts[index];
         pieces[index]=await download(new URL(part.file,manifestURL),part.bytes);completed++;signalProgress();}
     }));
-    const bytes=new Uint8Array(manifest.bytes);let offset=0;
+    let bytes=new Uint8Array(manifest.compressedBytes??manifest.bytes);let offset=0;
     for(const piece of pieces){bytes.set(piece,offset);offset+=piece.length;}
-    if(offset!==manifest.bytes)throw Error('Incomplete module');
-    const url=URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}));
+    if(offset!==bytes.length)throw Error('Incomplete module');
+    if(manifest.encoding==='gzip'){
+      if(!globalThis.DecompressionStream)throw Error('此瀏覽器不支援場景解壓縮，請使用新版瀏覽器。');
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    if(bytes.length!==manifest.bytes)throw Error('Incomplete decompressed module');
+    let code=new TextDecoder().decode(bytes);
+    for(const [specifier,target]of Object.entries(manifest.imports??{})){
+      const absolute=JSON.stringify(new URL(target,manifestURL).href);
+      code=code.replaceAll(`'${specifier}'`,absolute).replaceAll(`"${specifier}"`,absolute);
+    }
+    const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
     try{return await import(url);}finally{URL.revokeObjectURL(url);}
   })());
   return pending.get(key);

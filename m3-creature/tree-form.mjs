@@ -1,4 +1,4 @@
-import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
 
 function stemCenter(t, seed) {
   const direction=seed*1.73,lean=(.65+seed*.2)*t*t;

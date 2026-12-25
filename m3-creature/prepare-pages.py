@@ -38,7 +38,7 @@ def main():
     files += ["m2-species/vendor/" + name for name in (
         "three.module.js", "three.core.js", "OrbitControls.js", "LICENSE", "chunked-module.mjs", "CHUNKED-LOADING.md",
     )]
-    for directory in ("m2-species/vendor/three-core-parts", "m3-creature/vendor/rapier-0.21.0/rapier-parts"):
+    for directory in ("m2-species/vendor/three-core-parts", "m2-species/vendor/three-module-parts", "m3-creature/vendor/rapier-0.21.0/rapier-parts"):
         files += [str(path.relative_to(root)) for path in sorted((root / directory).iterdir()) if path.is_file()]
     files += [str(path.relative_to(root)) for path in sorted(
         (root / "m3-creature/assets").rglob("*")
