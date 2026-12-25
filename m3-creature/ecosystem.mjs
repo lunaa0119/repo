@@ -1,8 +1,8 @@
 // 石殻姆的展示規則。mL 是水量帳本，畫面距離、速率與分裂容量不是實測值。
 // 原 simulation.mjs 保留為 10/22 的行為小實驗；本頁從這裡計算新的生命循環。
 import { createWorld as createOriginalWorld, bounds } from './simulation.mjs';
-import {anchorPosition,findShellSlot,slotFits,pushFromBelly} from './shell-layout.mjs?v=20261224-release1';
-import {stoneWeight} from './stone-weight.mjs?v=20261224-release1';
+import {anchorPosition,findShellSlot,slotFits,pushFromBelly} from './shell-layout.mjs?v=20261225-macro1';
+import {stoneWeight} from './stone-weight.mjs?v=20261225-macro1';
 export { bounds };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const ACTIVE_WATER_ML = 100;

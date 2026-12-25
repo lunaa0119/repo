@@ -1,8 +1,8 @@
 import RAPIER from './vendor/rapier-0.21.0/rapier.mjs';
-import {rockSamples,rockBounds,rockRotation} from './stone-shape.mjs?v=20261224-release1';
-import {stableStoneTarget} from './specimen-contact.mjs?v=20261224-release1';
-import {groundHeight} from './surface-detail.mjs?v=20261224-release1';
-import {stoneWeight,limitStoneMotion} from './stone-weight.mjs?v=20261224-release1';
+import {rockSamples,rockBounds,rockRotation} from './stone-shape.mjs?v=20261225-macro1';
+import {stableStoneTarget} from './specimen-contact.mjs?v=20261225-macro1';
+import {groundHeight} from './surface-detail.mjs?v=20261225-macro1';
+import {stoneWeight,limitStoneMotion} from './stone-weight.mjs?v=20261225-macro1';
 
 let initialized;
 export async function initContactPhysics() {await (initialized??=RAPIER.init());}

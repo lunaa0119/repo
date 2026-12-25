@@ -1,9 +1,10 @@
-import { ExplorationSession } from './exploration-world.mjs?v=20261224-release1';
-import { createExplorationVisual } from './exploration-visual.mjs?v=20261224-release1';
-import { drawSenses } from './exploration-senses.mjs?v=20261224-release1';
-import { createSoundscape } from './soundscape.mjs?v=20261224-release1';
-import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261224-release1';
-import {steeringInput,relativeSignal,directionLabel} from './perception-control.mjs?v=20261224-release1';
+import { ExplorationSession } from './exploration-world.mjs?v=20261225-macro1';
+import { createExplorationVisual } from './exploration-visual.mjs?v=20261225-macro1';
+import { drawSenses } from './exploration-senses.mjs?v=20261225-macro1';
+import { createSoundscape } from './soundscape.mjs?v=20261225-macro1';
+import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261225-macro1';
+import {steeringInput,relativeSignal,directionLabel} from './perception-control.mjs?v=20261225-macro1';
+import {CAMERA,zoomCamera,moistureDirection} from './visual-style.mjs?v=20261225-macro1';
 
 const $ = id => document.getElementById(id), stage = $('landscape'), senses = $('senses');
 function fail(error) { $('error').hidden = false; $('error').textContent = `棲地未能正常載入：${error?.message ?? error}。請重新開啟此頁。`; }
@@ -14,7 +15,7 @@ const fromIntro=new URLSearchParams(location.search).get('from')==='intro';
 const makeSession=()=>new ExplorationSession(415,{practice});
 let session = makeSession(), visual, started = false, paused = true, sensory = false;
 let physics;
-let yaw = session.world.agent.angle, pitch = 0.25, last = performance.now(), accumulator = 0;
+let yaw = session.world.agent.angle, pitch = CAMERA.pitch, zoom=CAMERA.zoom, last = performance.now(), accumulator = 0;
 const keys = new Set(), touches = new Set(); let drag = null;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sound = createSoundscape({ surfaceResponse: true, onStatus(message, enabled) {
@@ -40,28 +41,44 @@ function toggleView(next=!sensory) {
   $('view').textContent = sensory ? '切換第三人稱 · V' : '切換感知視角 · V';
   $('view-caption').textContent = sensory ? '感知視角 · 上方永遠是前方' : '第三人稱 · 看見棲地';
   $('sense-legend').hidden=!sensory;
+  $('sense-readout').hidden=!sensory;
+  $('experience').dataset.view=sensory?'sense':'landscape';
+  if(started&&!paused) stage.focus({preventScroll:true});
 }
-$('view').onclick = toggleView;
+$('view').onclick = () => toggleView();
 $('enter').onclick = () => {
   started = true; paused = false; $('welcome').hidden = true;
   last = performance.now(); accumulator = 0; stage.focus({ preventScroll: true });
 };
 $('pause').onclick = () => pause(!paused); $('resume').onclick = () => pause(false);
 $('sound').onclick = () => { syncSound(); sound.setEnabled($('sound').getAttribute('aria-pressed') !== 'true'); };
+function setZoom(value) {zoom=value;$('lens-zoom').value=String(value);}
+function resetLens() {yaw=session.world.agent.angle;pitch=CAMERA.pitch;setZoom(CAMERA.zoom);}
+$('lens-zoom').oninput=event=>setZoom(Number(event.target.value));
+$('reset-lens').onclick=resetLens;
+function toggleInterface() {
+  const quiet=$('experience').dataset.hud!=='quiet';$('experience').dataset.hud=quiet?'quiet':'full';
+  $('interface').setAttribute('aria-pressed',String(quiet));$('interface').textContent=quiet?'顯示資訊 · H':'收起資訊 · H';
+  if(started&&!paused) stage.focus({preventScroll:true});
+}
+$('interface').onclick=toggleInterface;
 $('drought').onclick = () => { session.startDrought(); pause(false); };
 $('restart').onclick = () => {
   physics?.dispose();
-  session = makeSession(); yaw = session.world.agent.angle; pitch = 0.25;
+  session = makeSession(); yaw = session.world.agent.angle; resetLens();hudTime=-1;
   physics=new ContactPhysics(session.world);
   visual.reset(); pause(false);
 };
 addEventListener('keydown', event => {
+  if(event.target.matches?.('input,textarea,select')&&event.code!=='Escape') return;
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(event.code)) {
     if (!started || paused) return;
     event.preventDefault(); keys.add(event.code);
   }
   if (event.repeat) return;
   if (event.code === 'KeyV' && started && !paused) toggleView();
+  if (event.code === 'KeyC' && started && !paused) resetLens();
+  if (event.code === 'KeyH' && started && !paused) toggleInterface();
   if (event.code === 'Escape') { event.preventDefault(); pause(!paused); }
 });
 addEventListener('keyup', event => keys.delete(event.code));
@@ -69,17 +86,21 @@ addEventListener('blur', () => { resetInput(); pause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); syncSound(); });
 addEventListener('pagehide', () => sound.update(session.world, { hidden: true }));
 $('experience').addEventListener('pointerdown', event => {
-  if (paused || !started || event.target.closest('button,a,summary,details')) return;
+  if (paused || !started || event.target.closest('button,a,input,summary,details')) return;
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
   stage.setPointerCapture(event.pointerId);
 });
 stage.addEventListener('pointermove', event => {
   if (!drag || drag.id !== event.pointerId) return;
   yaw += (event.clientX - drag.x) * 0.005;
-  if(!sensory) pitch = Math.max(-0.9, Math.min(0.85, pitch + (event.clientY - drag.y) * 0.004));
+  if(!sensory) pitch = Math.max(-.1, Math.min(.85, pitch + (event.clientY - drag.y) * .003));
   drag.x = event.clientX; drag.y = event.clientY;
 });
 for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(event, () => { drag = null; });
+$('experience').addEventListener('wheel',event=>{
+  if(!started||paused||sensory||event.ctrlKey||event.target.closest('button,a,input,details')) return;
+  event.preventDefault();setZoom(zoomCamera(zoom,event.deltaY));
+},{passive:false});
 for (const button of document.querySelectorAll('[data-move]')) {
   button.onpointerdown = event => {
     if (paused || !started) return;
@@ -114,11 +135,20 @@ function hud() {
     : s.humidity > 0.55 ? '附近的濕氣變濃了。' : '感受濕氣，慢慢前行。';
   $('weather').textContent = s.weather === 'rain' ? '降雨 · 水回到地表' : s.weather === 'drought' ? '乾旱 · 空氣正在變乾' : '紫霧之中';
   $('experience').dataset.phase = s.phase;
+  $('condition').dataset.event=s.phase==='dormant'?'rest':'idle';
   if(s.phase==='active') {
     const w=session.world,recent=session.pulses.findLast(p=>p.strength>.4&&w.time-p.born<1.6);
-    if(session.touch&&w.time-session.touch.born<.6) $('condition').textContent=`${directionLabel(relativeSignal(session.touch,w.agent,yaw).angle)}碰到建材，試著轉身。`;
-    else if(w.time-session.lastDrinkAt<.35) $('condition').textContent='正在吸水，身體慢慢舒展。';
-    else if(sensory&&recent) $('condition').textContent=`${directionLabel(relativeSignal(recent,w.agent,yaw).angle)}傳來震動。`;
+    if(session.touch&&w.time-session.touch.born<.6) {
+      $('condition').textContent=`${directionLabel(relativeSignal(session.touch,w.agent,yaw).angle)}碰到建材，轉身可沿邊繞行。`;
+      $('condition').dataset.event='touch';
+    } else if(w.time-session.lastDrinkAt<.35) {
+      $('condition').textContent='正在吸水 · 身體逐漸舒展';$('condition').dataset.event='drink';
+    } else if(sensory&&recent) {
+      $('condition').textContent=`${directionLabel(relativeSignal(recent,w.agent,yaw).angle)}傳來震動。`;
+      $('condition').dataset.event='wave';
+    } else if(!sensory&&w.stones.some(s=>s.grab?.ownerId===w.agent.id)) {
+      $('condition').textContent='觸手正在托起石頭，放到薄膜上。';
+    }
   }
 }
 function tick(now) {
@@ -130,8 +160,11 @@ function tick(now) {
       sound.vibrations(session.pulses,session.world.agent,yaw,session.world.time);accumulator -= 1 / 30;
     }
   }
-  if (sensory) drawSenses(senses, session, yaw, reducedMotion);
-  else visual.render(session, yaw, pitch, dt, paused);
+  if (sensory) {
+    const field=drawSenses(senses,session,yaw,reducedMotion);
+    const message=moistureDirection(field);
+    if($('sense-readout').textContent!==message) $('sense-readout').textContent=message;
+  } else visual.render(session, yaw, pitch, dt, paused, zoom);
   syncSound();
   if (session.world.time - hudTime > 0.12 || paused) { hud(); hudTime = session.world.time; }
   requestAnimationFrame(tick);

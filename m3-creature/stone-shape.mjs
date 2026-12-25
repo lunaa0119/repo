@@ -1,5 +1,5 @@
 import * as T from '../m2-species/vendor/three.module.js';
-import {grain,relief} from './surface-detail.mjs?v=20261224-release1';
+import {grain,relief} from './surface-detail.mjs?v=20261225-macro1';
 
 const geometries=[],samples=[],verticalBounds=[],scaledCache=new WeakMap();
 export function rockGeometry(variant) {
@@ -17,10 +17,9 @@ export function rockGeometry(variant) {
     if (!normals.has(key)) normals.set(key,new T.Vector3());
     normals.get(key).add(new T.Vector3().fromBufferAttribute(geo.attributes.normal,i));
   }
-  if (variant!==1) {
-    for (const n of normals.values()) n.normalize();
-    for (let i=0;i<p.count;i++) {const n=normals.get(keys[i]);geo.attributes.normal.setXYZ(i,n.x,n.y,n.z);}
-  }
+  // 共用既有接觸網格，僅平滑光照，保留石頭輪廓與碰撞尺寸。
+  for (const n of normals.values()) n.normalize();
+  for (let i=0;i<p.count;i++) {const n=normals.get(keys[i]);geo.attributes.normal.setXYZ(i,n.x,n.y,n.z);}
   samples[variant]=[...points.values()];verticalBounds[variant]={bottom:Math.min(...samples[variant].map(p=>p.y)),top:Math.max(...samples[variant].map(p=>p.y))};geometries[variant]=geo;return geo;
 }
 export function rockScale(stone) {

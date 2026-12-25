@@ -1,12 +1,12 @@
 import * as T from 'three';
-import { underBody } from './ecosystem.mjs?v=20261224-release1';
-import { grain, relief, groundHeight } from './surface-detail.mjs?v=20261224-release1';
+import { underBody } from './ecosystem.mjs?v=20261225-macro1';
+import { grain, relief, groundHeight } from './surface-detail.mjs?v=20261225-macro1';
 
 // 小草只作為環境視覺；不新增食物來源、物種或水量規則。
 export function createGrass(scene, initialWorld) {
   const edge = initialWorld.habitat?.bounds ?? { x: 9.3, z: 6.3 };
   const tufts = [];
-  const tuftCount = initialWorld.habitat ? 540 : 210;
+  const tuftCount = initialWorld.habitat ? Math.min(540,Math.round(edge.x*edge.z*.64)) : 210;
   for (let i = 0; i < tuftCount * 14 && tufts.length < tuftCount; i++) {
     const x = (grain(i, 12, 113) * 2 - 1) * edge.x, z = (grain(i, 13, 113) * 2 - 1) * edge.z;
     if (initialWorld.habitat && !initialWorld.habitat.walkable(x, z, 0.1)) continue;

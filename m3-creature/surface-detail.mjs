@@ -45,22 +45,27 @@ export function createSurfaceMaps(kind, anisotropy = 4) {
     if (kind === 'soil') {
       const pit = Math.max(0, 0.31 - fine) * 1.7;
       const s = 0.76 + coarse * 0.46 + (speck - 0.5) * 0.22 - pit;
-      rgb = [108 * s, 98 * s, 80 * s];
+      rgb = [91 * s, 98 * s, 83 * s];
       height = coarse * 0.42 + fine * 0.4 + speck * 0.18;
       rough = 0.68 + coarse * 0.25;
     } else if (kind === 'stone') {
-      const vein = Math.exp(-Math.abs(Math.sin(u * Math.PI * 6 + v * Math.PI * 2 + coarse * 9)) * 18);
+      const vein = Math.exp(-Math.abs(Math.sin(u * Math.PI * 6 + v * Math.PI * 2 + coarse * 9)) * 30);
       const quartz = speck > 0.977 ? 0.11 : 0;
       const s = 0.63 + coarse * 0.21 + (fine - 0.5) * 0.13 + vein * 0.075 + quartz;
       rgb = [255 * s, 252 * s, 246 * s];
       height = coarse * 0.45 + fine * 0.44 + speck * 0.11;
       rough = 0.64 + fine * 0.32 - quartz;
     } else if (kind === 'concrete') {
-      const pore = Math.max(0, 0.23 - fine) * 0.9;
-      const aggregate = speck > 0.98 ? 0.09 : speck < 0.016 ? -0.14 : 0;
-      const s = 0.72 + coarse * 0.2 + (fine - 0.5) * 0.13 + aggregate - pore;
-      rgb = [190 * s, 192 * s, 179 * s]; height = 0.4 + fine * 0.36 + coarse * 0.14 + aggregate;
-      rough = 0.8 + coarse * 0.15;
+      const pores=noise(u*72,v*72,311,72), pebbles=noise(u*37,v*37,519,37);
+      const pore = Math.max(0, .32 - pores) * 1.25;
+      const aggregate = pebbles>.64 ? (pebbles-.64)*.65 : speck < .012 ? -.1 : 0;
+      const s = .74 + coarse*.18 + (fine-.5)*.11 + aggregate - pore;
+      rgb = [185*s,184*s,174*s]; height = .48 + fine*.17 + coarse*.13 + aggregate - pore*.7;
+      rough = .72 + pores*.25;
+    } else if (kind === 'rust') {
+      const crust=noise(u*44,v*44,418,44), ribs=(.5+.5*Math.sin(v*Math.PI*120+u*5))**12;
+      rgb=[72+coarse*58+crust*24,47+coarse*28,31+coarse*18];
+      height=coarse*.35+crust*.3+ribs*.2;rough=.7+coarse*.27;
     } else if (kind === 'bark') {
       const groove = Math.pow(0.5 + 0.5 * Math.sin(u * Math.PI * 32 + coarse * 5 + Math.sin(v * Math.PI * 4)), 5);
       const s = 0.55 + coarse * 0.35 + fine * 0.14 - groove * 0.23;
@@ -68,15 +73,19 @@ export function createSurfaceMaps(kind, anisotropy = 4) {
       rough = 0.86 + fine * 0.12;
     } else if (kind === 'fluid') {
       const flow = 0.5 + 0.5 * Math.sin(u * Math.PI * 6 + v * Math.PI * 2 + coarse * 7);
-      rgb = [151 + flow * 45, 128 + flow * 38, 165 + flow * 46];
+      rgb = [177 + flow * 42, 193 + flow * 35, 164 + flow * 40];
       height = coarse; rough = 0.7;
+    } else if (kind === 'leaf') {
+      const midrib=Math.exp(-Math.abs(u-.5)*180),ribs=(.5+.5*Math.cos((v+Math.abs(u-.5)*.37)*Math.PI*24))**24;
+      const s=.83+coarse*.17+fine*.05+midrib*.06+ribs*.025;
+      rgb=[111*s,127*s,88*s];height=.45+midrib*.22+ribs*.07+(fine-.5)*.07;rough=.77+coarse*.17;
     } else {
       // 細褶與流紋只是視覺提案，不代表新增器官或細胞構造。
-      const fold = Math.sin(u * Math.PI * 36 + Math.sin(v * Math.PI * 8) * 2.3 + coarse * 11);
+      const fold = Math.sin(u*Math.PI*10+Math.sin(v*Math.PI*4)*1.4+coarse*7);
       const s = 0.88 + coarse * 0.1;
       rgb = [255 * s, 252 * s, 255 * s];
-      height = 0.5 + fold * 0.11 + (fine - 0.5) * 0.12;
-      rough = 0.52 + coarse * 0.3;
+      height = 0.5 + fold*.035 + (fine-.5)*.045;
+      rough = .58 + coarse*.18;
     }
     for (let c = 0; c < 3; c++) {
       images[0].data[i + c] = Math.max(0, Math.min(255, rgb[c]));

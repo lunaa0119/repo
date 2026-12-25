@@ -23,6 +23,7 @@ def main():
         "intro-preview.html", "intro-preview.css", "intro-preview.mjs", "intro-timeline.mjs",
         "perception-control.mjs",
         "start.html", "start.css", "experience-flow.mjs",
+        "visual-style.mjs", "macro-optics.mjs", "ruin-form.mjs",
         "vendor/rapier-0.21.0/rapier.mjs", "vendor/rapier-0.21.0/LICENSE", "vendor/rapier-0.21.0/README.md",
     )]
     files += ["m2-species/vendor/" + name for name in (

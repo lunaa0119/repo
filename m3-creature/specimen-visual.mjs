@@ -1,16 +1,16 @@
 import * as T from 'three';
-import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261224-release1';
-import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261224-release1';
-import { stonePosition } from './ecosystem.mjs?v=20261224-release1';
+import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261225-macro1';
+import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261225-macro1';
+import { stonePosition } from './ecosystem.mjs?v=20261225-macro1';
 
 // 材質與造型只負責呈現；反光色是觀察光線，不是新增生物發光能力。
 export function createSpecimenRenderer(scene, renderer) {
-  const room = new T.Scene(); room.background = new T.Color('#1c2527');
+  const room = new T.Scene(); room.background = new T.Color('#384238');
   for (const [x, y, z, color, width, height] of [
-    [0, 6, -4, '#fff3df', 8, 5], [-5, 2, 2, '#c3dedb', 3, 6], [5, 3, -3, '#bdafc4', 2, 5],
+    [-3, 8, 2, '#eef1e4', 15, 10], [-5, 2, 2, '#9cb6ac', 4, 6], [5, 3, -3, '#798585', 3, 5],
   ]) {
     const light = new T.Mesh(new T.PlaneGeometry(width, height), new T.MeshBasicMaterial({ color, side: T.DoubleSide }));
-    light.material.color.multiplyScalar(2.1);
+    light.material.color.multiplyScalar(1.55);
     light.position.set(x, y, z); light.lookAt(0, 0, 0); room.add(light);
   }
   const pmrem = new T.PMREMGenerator(renderer);
@@ -31,30 +31,34 @@ export function createSpecimenRenderer(scene, renderer) {
   geometry.computeVertexNormals();
   const maps = createSurfaceMaps('membrane', Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   const membrane = new T.MeshPhysicalMaterial({ ...maps,
-    color: '#f0e9f5', roughness: 0.11, bumpScale: 0.0015, metalness: 0,
-    transmission: 0.94, thickness: 0.035, attenuationColor: '#d4c5e0', attenuationDistance: 1.8,
-    ior: 1.34, clearcoat: 0.65, clearcoatRoughness: 0.1, iridescence: 0.035,
-    iridescenceIOR: 1.25, iridescenceThicknessRange: [100, 200], envMapIntensity: 1.6,
+    color: '#f2f6ee', roughness: 0.17, bumpScale: 0.00065, metalness: 0,
+    transmission: 1, thickness: 0.13, attenuationColor: '#d0ddc8', attenuationDistance: 1.7,
+    ior: 1.333, clearcoat: 0.85, clearcoatRoughness: 0.13, envMapIntensity: 1.05,
   });
   const visualTime = { value: 0 },stableContact={value:0};
   membrane.onBeforeCompile = shader => {
     shader.uniforms.uVisualTime = visualTime;
     shader.uniforms.uStableContact=stableContact;
-    shader.vertexShader = 'uniform float uVisualTime; uniform float uStableContact;\n' + shader.vertexShader;
+    shader.vertexShader = 'varying float vMembraneLevel; uniform float uVisualTime; uniform float uStableContact;\n' + shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>',
       `#include <begin_vertex>
+       vMembraneLevel=max(0.0,position.y);
        float edgeMotion = 1.0 - position.y * position.y;
        transformed.y += 0.025 * sin(position.x * 9.0 + position.z * 6.0 - uVisualTime * 1.8) * edgeMotion*(1.0-uStableContact);
        transformed.x += 0.009 * sin(position.z * 8.0 + uVisualTime * 1.1) * edgeMotion*(1.0-uStableContact);`);
+    shader.fragmentShader='varying float vMembraneLevel;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <transmission_fragment>',
+      T.ShaderChunk.transmission_fragment.replace('material.thickness = thickness;',
+        'material.thickness = thickness * mix(0.12, 1.0, smoothstep(0.0, 0.7, vMembraneLevel));'));
   };
-  membrane.customProgramCacheKey = () => 'stone-mu-thin-membrane-v2';
+  membrane.customProgramCacheKey = () => 'stone-mu-watery-membrane-v3';
   const fluidMap = createSurfaceMaps('fluid', 4).map;
-  const fluid = new T.MeshPhysicalMaterial({ color: '#ffffff', map: fluidMap, roughness: 0.35,
-    clearcoat: 0.25, transparent: true, opacity: 0.12, depthWrite: false, envMapIntensity: 0.6 });
+  const fluid = new T.MeshPhysicalMaterial({ color: '#dde6d4', map: fluidMap, roughness: 0.27,
+    clearcoat: 0.35, transparent: true, opacity: 0.10, depthWrite: false, envMapIntensity: 0.55 });
   const contactMaterial = new T.MeshBasicMaterial({ map: softContactTexture(), transparent: true,
-    opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+    opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
   const views = new Map();
-  function mesh(material) { const m = new T.Mesh(geometry, material); m.castShadow = true; return m; }
+  function mesh(material) { const m = new T.Mesh(geometry, material); m.castShadow = material!==membrane; return m; }
   function getView(id) {
     if (views.has(id)) return views.get(id);
     const group = new T.Group();
@@ -74,7 +78,9 @@ export function createSpecimenRenderer(scene, renderer) {
     sync(world) {
       visualTime.value = world.time;
       stableContact.value=world.stableShell?1:0;
-      fluidMap.offset.set(world.time * 0.003, Math.sin(world.time * 0.08) * 0.035);
+      const lead=world.agent??world.agents[0];
+      fluidMap.offset.set(world.time*.004+(lead?.distance??0)*.012,Math.sin(world.time*.13)*.025);
+      fluidMap.rotation=Math.sin(world.time*.09)*.08;
       for (const [id, view] of views) view.contact.visible = view.group.visible = world.agents.some(a => a.id === id);
       for (const a of world.agents) {
         const v = getView(a.id); v.group.visible = true;

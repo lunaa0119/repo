@@ -1,7 +1,7 @@
-import { createWorld, stepWorld, totalWater, bodyScale, shellCoverage } from './ecosystem.mjs?v=20261224-release1';
+import { createWorld, stepWorld, totalWater, bodyScale, shellCoverage } from './ecosystem.mjs?v=20261225-macro1';
 import { seededRandom } from './simulation.mjs';
-import {StoneGrid} from './shell-layout.mjs?v=20261224-release1';
-import {rockRadius} from './stone-shape.mjs?v=20261224-release1';
+import {StoneGrid} from './shell-layout.mjs?v=20261225-macro1';
+import {rockRadius} from './stone-shape.mjs?v=20261225-macro1';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const shortest = a => Math.atan2(Math.sin(a), Math.cos(a));

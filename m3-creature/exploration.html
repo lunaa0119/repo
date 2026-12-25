@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1c2023">
   <title>石殻姆 · 棲地漫遊</title>
-  <link rel="stylesheet" href="./exploration.css">
+  <link rel="stylesheet" href="./exploration.css?v=20261225-macro1">
   <script type="importmap">{"imports":{"three":"../m2-species/vendor/three.module.js"}}</script>
 </head>
 <body>
@@ -17,17 +17,19 @@
       <button id="view" aria-pressed="false">切換感知視角 <kbd>V</kbd></button>
       <button id="sound" aria-pressed="false">開啟聲音</button>
       <button id="pause" aria-label="暫停與操作說明">暫停 <kbd>Esc</kbd></button>
+      <button id="interface" aria-pressed="false" title="H 顯示或收起畫面資訊">收起資訊 · H</button>
       <a id="world-link" href="./exploration.html?mode=practice">感知試走</a>
     </nav>
     <div id="view-caption" class="view-caption">第三人稱 · 看見棲地</div>
     <div id="sense-legend" class="sense-legend" hidden><span class="wet-key">綠光 · 濕氣方向</span><span class="wave-key">紫波 · 震動來源</span><span class="touch-key">暖光 · 碰觸建材</span><small>開啟聲音可辨左右；V 隨時切換第三人稱</small></div>
+    <p id="sense-readout" class="sense-readout" hidden>濕氣方向尚不明顯</p>
     <section class="body-status" aria-label="身體狀態">
       <div class="water-label"><span>體內的水</span><span><strong id="water">170</strong> mL</span></div>
       <div class="water-track"><div id="water-fill"></div><i title="100 mL 休眠界線"></i></div>
       <p id="condition" role="status">感受濕氣，慢慢前行。</p>
     </section>
     <p id="weather" class="weather">薄霧之中</p>
-    <p class="keys">W/S 前後 <span>·</span> A/D 轉身 <span>·</span> V 切換視角</p>
+    <p class="keys">W/S 前後 <span>·</span> A/D 轉身 <span>·</span> V 感知 <span>·</span> 滾輪遠近 <span>·</span> C 鏡頭回正</p>
     <div class="touch-pad" aria-label="觸控移動">
       <button data-move="forward" aria-label="前進">前</button>
       <button data-move="left" aria-label="向左轉身">左轉</button>
@@ -40,7 +42,7 @@
         <p id="welcome-copy">穿過碎片與縫隙，接近濕氣。<br>水分讓身體舒展，乾旱讓牠微縮。<br>沒有終點，雨會再來。</p>
         <button id="enter" class="primary" disabled>正在準備棲地…</button>
         <p><a href="./intro-preview.html?view=cinema-v3">觀看開場片段</a> · <a id="area-link" href="./exploration.html?mode=practice">先試感知操作</a></p>
-        <p class="help">W/S 前後 · A/D 轉身 · 畫面上方是前方<br>綠光引導濕氣，紫波指向震動；暖光表示碰到建材。<br>V 切換第三人稱與感知視角</p>
+        <p class="help">W/S 前後 · A/D 轉身 · V 切換視角<br>拖曳轉向，滾輪調整遠近；C 鏡頭回正，H 收起資訊。<br>感知時上方是前方，循綠光接近濕氣；碰到水便會吸收。</p>
         <a href="./">回到觀察室</a>
         <a href="./start.html">回到旅程入口</a>
       </div>
@@ -49,6 +51,7 @@
       <div class="welcome-inner"><span class="overline">暫時停留</span><h2 id="pause-title">棲地已暫停</h2>
         <p>接觸水窪或含水建材時會自動吸水。<br>感知視角以光暈指示濕氣方向，波紋轉譯震動。<br>休眠後約30秒開始下雨，補足水分便能再移動。</p>
         <button id="resume" class="primary">繼續漫遊</button>
+        <div class="lens-control"><label for="lens-zoom">鏡頭距離 <span>近 ↔ 遠</span></label><input id="lens-zoom" type="range" min="0.65" max="1.8" step="0.01" value="1"><button id="reset-lens" type="button">鏡頭回正 · C</button></div>
         <details><summary>環境選項</summary><button id="drought">體驗一次乾旱</button><button id="restart">重新開始</button><p>可隨時體驗乾旱或重新開始。體內水分低於100 mL時休眠，雨會再來。</p></details>
         <a href="./">回到觀察室</a>
         <a href="./start.html">回到旅程入口</a>
@@ -56,6 +59,6 @@
     </section>
     <div id="error" role="alert" hidden></div>
   </main>
-  <script type="module" src="./exploration.mjs?v=20261224-release1"></script>
+  <script type="module" src="./exploration.mjs?v=20261225-macro1"></script>
 </body>
 </html>

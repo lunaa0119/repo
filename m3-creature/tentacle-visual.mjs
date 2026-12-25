@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {tentaclePaths,quadraticPoint} from './tentacle-motion.mjs?v=20261224-release1';
-import {groundHeight} from './surface-detail.mjs?v=20261224-release1';
+import {tentaclePaths,quadraticPoint} from './tentacle-motion.mjs?v=20261225-macro1';
+import {groundHeight} from './surface-detail.mjs?v=20261225-macro1';
 
 export function createTentacleRenderer(scene,contact) {
   const segments=14,geometry=new T.CylinderGeometry(1,1,1,8,1,true);

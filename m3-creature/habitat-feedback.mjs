@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {groundHeight,grain,softContactTexture} from './surface-detail.mjs?v=20261224-release1';
+import {groundHeight,grain,softContactTexture} from './surface-detail.mjs?v=20261225-macro1';
 
 // 有限的視覺紀錄，不新增水量、不消耗生態模型的亂數。
 export function createHabitatFeedback(scene) {

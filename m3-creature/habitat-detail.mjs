@@ -1,13 +1,14 @@
 import * as T from 'three';
-import { createSurfaceMaps, grain, relief, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261224-release1';
-import { stoneRenderPose, shellSupport } from './specimen-contact.mjs?v=20261224-release1';
-import { underBody } from './ecosystem.mjs?v=20261224-release1';
-import { createGrass } from './grass-visual.mjs?v=20261224-release1';
-import {rockGeometry,rockBounds,rockRotation} from './stone-shape.mjs?v=20261224-release1';
+import { createSurfaceMaps, grain, relief, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261225-macro1';
+import { stoneRenderPose, shellSupport } from './specimen-contact.mjs?v=20261225-macro1';
+import { underBody } from './ecosystem.mjs?v=20261225-macro1';
+import { createGrass } from './grass-visual.mjs?v=20261225-macro1';
+import {rockGeometry,rockBounds,rockRotation} from './stone-shape.mjs?v=20261225-macro1';
 
 export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld) {
   const edge = initialWorld.habitat?.bounds ?? { x: 10.2, z: 7.2 };
   const detailed = !!initialWorld.habitat;
+  const renderEdge=initialWorld.habitat?.practice?{x:edge.x+18,z:edge.z+18}:edge;
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const soilMaps = createSurfaceMaps('soil', anisotropy);
   const soilMaterial = new T.MeshPhysicalMaterial({ ...soilMaps, roughness: 0.96,
@@ -35,20 +36,20 @@ export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld)
       '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.24, soilWetness * 0.85);');
   };
   soilMaterial.customProgramCacheKey = () => `stone-mu-soil-wetness-v3-${detailed}`;
-  soilMaps.map.repeat.set(detailed ? edge.x / 2 : edge.x / 10.2, detailed ? edge.z / 2 : edge.z / 7.2);
+  soilMaps.map.repeat.set(detailed ? renderEdge.x / 2 : edge.x / 10.2, detailed ? renderEdge.z / 2 : edge.z / 7.2);
   soilMaps.bumpMap.repeat.copy(soilMaps.map.repeat); soilMaps.roughnessMap.repeat.copy(soilMaps.map.repeat);
-  const geometry = new T.PlaneGeometry(edge.x * 2, edge.z * 2, 160, 112).rotateX(-Math.PI / 2);
+  const geometry = new T.PlaneGeometry(renderEdge.x * 2, renderEdge.z * 2, 160, 112).rotateX(-Math.PI / 2);
   const positions = geometry.attributes.position;
   for (let i = 0; i < positions.count; i++) positions.setY(i, groundHeight(positions.getX(i), positions.getZ(i)));
   geometry.computeVertexNormals();
   const soil = new T.Mesh(geometry, soilMaterial); soil.receiveShadow = true; scene.add(soil);
-  const base = new T.Mesh(new T.BoxGeometry(edge.x * 2, 0.28, edge.z * 2),
+  const base = new T.Mesh(new T.BoxGeometry(renderEdge.x * 2, 0.28, renderEdge.z * 2),
     new T.MeshStandardMaterial({ color: '#3d352b', roughness: 1 }));
   base.position.y = -0.145; base.receiveShadow = true; scene.add(base);
 
   // 地面嵌入的砂粒屬於表面細節，不加入可搬動碎石或水量帳本。
   const grit = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0),
-    new T.MeshStandardMaterial({ color: '#a39780', roughness: 0.9 }), detailed ? 8400 : 4200);
+    new T.MeshStandardMaterial({ color: '#a39780', roughness: 0.9 }), detailed ? Math.min(8400,Math.round(edge.x*edge.z*12)) : 4200);
   const dummy = new T.Object3D(), colour = new T.Color();
   const gritPositions = [];
   for (let i = 0; i < grit.count; i++) {
