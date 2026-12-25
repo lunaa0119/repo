@@ -1,13 +1,13 @@
 import * as T from 'three';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-canopy9c';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-canopy9c';
-import { groundHeight, grain } from './surface-detail.mjs?v=20261225-canopy9c';
-import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-canopy9c';
-import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-canopy9c';
-import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-canopy9c';
-import {macroFraming} from './visual-style.mjs?v=20261225-canopy9c';
-import {createMacroOptics} from './macro-optics.mjs?v=20261225-canopy9c';
-import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261225-canopy9c';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-canopy9d';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-canopy9d';
+import { groundHeight, grain } from './surface-detail.mjs?v=20261225-canopy9d';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-canopy9d';
+import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-canopy9d';
+import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-canopy9d';
+import {macroFraming} from './visual-style.mjs?v=20261225-canopy9d';
+import {createMacroOptics} from './macro-optics.mjs?v=20261225-canopy9d';
+import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261225-canopy9d';
 
 export function createExplorationVisual(container, session, onError) {
   const scene = new T.Scene();

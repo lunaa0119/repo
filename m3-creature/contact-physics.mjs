@@ -1,9 +1,9 @@
 import RAPIER from './vendor/rapier-0.21.0/rapier.mjs?v=chunks2';
-import {rockSamples,rockBounds,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261225-canopy9c';
-import {stableStoneTarget,groundStoneTarget} from './specimen-contact.mjs?v=20261225-canopy9c';
-import {groundHeight,groundMeshData} from './surface-detail.mjs?v=20261225-canopy9c';
-import {stoneWeight,limitStoneMotion} from './stone-weight.mjs?v=20261225-canopy9c';
-import {canonicalPoint} from './body-deformation.mjs?v=20261225-canopy9c';
+import {rockSamples,rockBounds,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261225-canopy9d';
+import {stableStoneTarget,groundStoneTarget} from './specimen-contact.mjs?v=20261225-canopy9d';
+import {groundHeight,groundMeshData} from './surface-detail.mjs?v=20261225-canopy9d';
+import {stoneWeight,limitStoneMotion} from './stone-weight.mjs?v=20261225-canopy9d';
+import {canonicalPoint} from './body-deformation.mjs?v=20261225-canopy9d';
 
 let initialized;
 export async function initContactPhysics() {await (initialized??=RAPIER.init());}

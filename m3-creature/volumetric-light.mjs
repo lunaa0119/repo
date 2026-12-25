@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261225-canopy9c';
+import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261225-canopy9d';
 
 // Low-resolution single scattering, sampled against the actual directional
 // shadow map. Leaves, trunks and ruins all interrupt the same shafts.

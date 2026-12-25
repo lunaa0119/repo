@@ -1,6 +1,6 @@
 import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
-import {noise} from './terrain.mjs?v=20261225-canopy9c';
-import {indexSurface} from './surface-mesh.mjs?v=20261225-canopy9c';
+import {noise} from './terrain.mjs?v=20261225-canopy9d';
+import {indexSurface} from './surface-mesh.mjs?v=20261225-canopy9d';
 
 // Poly Haven / Rob Tuytel, Concrete Floor 02 (CC0). Local assets, no runtime CDN.
 export function createConcreteMaterial(anisotropy=4) {

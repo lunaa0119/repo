@@ -12,6 +12,7 @@ for(const [wrapper,source,parts]of [
   ['m2-species/vendor/three.core.js','m2-species/vendor/three.core.source.js','m2-species/vendor/three-core-parts'],
   ['m2-species/vendor/three.module.js','m2-species/vendor/three.module.source.js','m2-species/vendor/three-module-parts'],
   ['m3-creature/vendor/rapier-0.21.0/rapier.mjs','m3-creature/vendor/rapier-0.21.0/rapier.source.mjs','m3-creature/vendor/rapier-0.21.0/rapier-parts'],
+  ['m3-creature/vendor/three-mesh-bvh-0.10.1/index.mjs','m3-creature/vendor/three-mesh-bvh-0.10.1/index.source.mjs','m3-creature/vendor/three-mesh-bvh-0.10.1/bvh-parts'],
 ]) {
   test(`${wrapper}分段重組逐位元組等同原始供應檔，API物件保持一致`,async()=>{
     const manifest=JSON.parse(fs.readFileSync(path.join(root,parts,'manifest-gzip2.json')));

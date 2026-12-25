@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {grain,relief,groundHeight,groundNormal} from './surface-detail.mjs?v=20261225-canopy9c';
-import {underBody} from './ecosystem.mjs?v=20261225-canopy9c';
+import {grain,relief,groundHeight,groundNormal} from './surface-detail.mjs?v=20261225-canopy9d';
+import {underBody} from './ecosystem.mjs?v=20261225-canopy9d';
 
 // 嵌入砂土的細礫；只呈現地表，與可搬運的鬆石分開。
 export function createGroundGravel(scene,maps,bounds) {
