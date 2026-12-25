@@ -175,7 +175,9 @@ function tick(now) {
 }
 (async function boot() {
   try {
-    await initContactPhysics();physics=new ContactPhysics(session.world);
+    $('enter').textContent='正在準備移動…';
+    await initContactPhysics();
+    $('enter').textContent='正在建立棲地…';physics=new ContactPhysics(session.world);
     visual = createExplorationVisual(stage, session, fail); resize(); hud();
     toggleView(practice);
     if(practice) {
@@ -186,6 +188,7 @@ function tick(now) {
       $('area-link').href='./exploration.html';$('area-link').textContent='前往完整棲地';
       $('world-link').href='./exploration.html';$('world-link').textContent='探索完整棲地';
     }
+    $('error').hidden=true;
     $('enter').disabled = false; $('enter').textContent = practice?'開始感知試走':'進入棲地';
     if(fromIntro) $('enter').click();
     last = performance.now(); requestAnimationFrame(tick);
