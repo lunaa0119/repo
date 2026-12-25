@@ -13,6 +13,8 @@
 - 靜態包87資產加.nojekyll共88檔，47JS語法、100個相對模組引用通過；17個開場檔案雜湊與前版本相同。Pages已確認沿用gh-pages根目錄發布，原始碼與網站分開推送。下方補記最終部署結果。
 - 發布完成：main原始碼505336a（連同先前本機forest6及bark7提交一起推送），gh-pages部署67ac84687536010b387c5a762c43a76a7b680b0d。GitHub Pages API回報同一提交built、error.message=null。87個公開資產HTTP 200；86個完整檔案SHA-256和發布包一致。初輪core與完整字體下載逾時，core重試已完成；字體22,772,928 bytes完整重試仍逾時，不能算完整雜湊驗證，但其部署blob與8ded8b0前版完全相同。沒有為追求檢查數字擅改字體或開場。
 - 公開網址https://lunaa0119.github.io/repo/m3-creature/exploration.html?look=refine8。Chrome可顯示正式介面，控制台無可見訊息；當次仍停在「正在準備棲地」，尚未完成公開端初始化與完整操作驗收。已嘗試重新載入及開啟檢查介面；原生UI操作不穩定，未把HTTP／建置成功當作已正常試玩。發布已完成，後續若本人亦遇持續初始化，應優先檢查實際Network及啟動錯誤，不再只改美術。
+- 接續補啟動回報：HTML以小型先行程式捕捉模組尚未執行時的載入失敗，並加入noscript說明；正式模組依序顯示載入場景、準備移動、建立棲地。公開原始碼63e764a、最新部署40bd660c6460950df9347b3ad0d66a43dbd1cb2f，Pages狀態built、error=null；最新HTML及exploration.mjs皆HTTP200且逐字與發布包一致。Node檢查入口與內嵌程式語法通過，未改幾何／生理，沿用77全測試及16末輪測試結果。
+- 最後導覽https://lunaa0119.github.io/repo/m3-creature/exploration.html?look=refine8-final&from=intro時，Chrome仍回報載入中，原生UI無法可靠取得Network面板／完成啟動操作；無法據此判定是本機網路等待或作品啟動問題。兩個來源分支皆已推送，公開部署完成；完整公開端試玩仍未確認，需保留此限制，不能報成已可正常操作。
 - 參照《最後生還者 Part I》Jonathan Benainous環境材質製作、《地平線 西域禁地》Guerrilla植被效能分享及Rapier官方接觸查詢；README附直接來源。只借用製作原則，未使用遊戲素材或宣稱達到其完整畫質。AI：Codex、Node、Python、Chrome；採用範圍為上述實作、檢查及發布，未代寫本人反思、設計理由或作業研究結論。
 
 ## 2026-12-25｜深裂樹皮、網格鋼筋與渲染工具研究（bark7，本機完成）

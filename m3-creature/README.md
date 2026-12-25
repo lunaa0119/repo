@@ -11,6 +11,7 @@
 - 參照《最後生還者 Part I》材質師[Jonathan Benainous的環境製作](https://jonathan_benainous.artstation.com/projects/Je1y0m)及Guerrilla[植被渲染分享](https://www.guerrilla-games.com/read/adventures-with-deferred-texturing-in-horizon-forbidden-west)，用於接合、細節尺度及遠近細節取捨；未使用遊戲素材，未移植Decima的延遲材質系統，未宣稱達到3A遊戲的整體畫質。Rapier接觸查詢參照[contactPairsWith](https://rapier.rs/javascript3d/classes/World.html#contactPairsWith)及[contactCollider](https://rapier.rs/javascript3d/classes/Collider.html#contactCollider)，API以本機0.21為準。
 - AI：Codex、Node、Python、Chrome及上述官方資料；日期2026-12-25；Prompt摘要：依寫實3A品質目標一次修正六項問題，完成直接推送公開；採用範圍：上述幾何、材質、光影、接觸穩定、測試與發布紀錄。未代寫本人反思或創作理由。公開結果與實際視覺驗證見notes.md。
 - 已推送原始碼505336a，公開部署67ac846，Pages最新建置built且無錯誤：[新版石殼姆](https://lunaa0119.github.io/repo/m3-creature/exploration.html?look=refine8)。87個公開資產皆取得HTTP 200，其中86檔完整SHA-256一致；22.8MB原始字體的完整下載逾時，但發布Git物件與前版相同。Chrome公開頁可顯示介面，當次仍停在初始化；不能宣稱公開版完整操作／手機效能已驗收。
+- 收尾補上程式載入／移動準備／棲地建立三階段提示，以及模組載入失敗和JavaScript停用時的回報。此修正原始碼63e764a、最新公開部署40bd660；Pages同一提交built、HTML與入口程式公開內容逐字一致，語法檢查通過。最終瀏覽器導覽仍有載入等待，完整公開端操作尚未驗收，不將新的提示當成已解決所有網路／初始化問題。
 
 ## 2026-12-25｜深裂樹皮與網格竹節鋼筋（本機 bark7）
 
