@@ -1,5 +1,5 @@
-import {stoneWeight} from './stone-weight.mjs?v=20261225-cement3';
-import {membraneHeight} from './specimen-contact.mjs?v=20261225-cement3';
+import {stoneWeight} from './stone-weight.mjs?v=20261225-light4';
+import {membraneHeight} from './specimen-contact.mjs?v=20261225-light4';
 
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>{const p=clamp(t);return p*p*(3-2*p);};

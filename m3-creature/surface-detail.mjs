@@ -1,8 +1,8 @@
 import * as T from '../m2-species/vendor/three.module.js';
 
 // 固定種子的地形及材質；圖像參考不直接貼到地面。
-import {grain,noise,relief} from './terrain.mjs?v=20261225-cement3';
-export {grain,noise,relief,groundHeight,groundNormal,groundMeshData} from './terrain.mjs?v=20261225-cement3';
+import {grain,noise,relief} from './terrain.mjs?v=20261225-light4';
+export {grain,noise,relief,groundHeight,groundNormal,groundMeshData} from './terrain.mjs?v=20261225-light4';
 
 function texture(canvas, colour = false) {
   const t = new T.CanvasTexture(canvas);
@@ -53,7 +53,7 @@ export function createSurfaceMaps(kind, anisotropy = 4) {
       rough = 0.86 + fine * 0.12;
     } else if (kind === 'fluid') {
       const flow = 0.5 + 0.5 * Math.sin(u * Math.PI * 6 + v * Math.PI * 2 + coarse * 7);
-      rgb = [179+flow*40,151+flow*35,207+flow*32];
+      rgb = [222+flow*23,211+flow*26,236+flow*18];
       height = coarse; rough = 0.7;
     } else if (kind === 'leaf') {
       const midrib=Math.exp(-Math.abs(u-.5)*180),ribs=(.5+.5*Math.cos((v+Math.abs(u-.5)*.37)*Math.PI*24))**24;

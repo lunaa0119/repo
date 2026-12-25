@@ -1,8 +1,8 @@
 import * as T from 'three';
-import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261225-cement3';
-import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261225-cement3';
-import { stonePosition } from './ecosystem.mjs?v=20261225-cement3';
-import {createCreatureMembrane} from './creature-material.mjs?v=20261225-cement3';
+import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261225-light4';
+import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261225-light4';
+import { stonePosition } from './ecosystem.mjs?v=20261225-light4';
+import {createCreatureMembrane} from './creature-material.mjs?v=20261225-light4';
 
 // 材質與造型只負責呈現；反光色是觀察光線，不是新增生物發光能力。
 export function createSpecimenRenderer(scene, renderer) {
@@ -50,8 +50,8 @@ export function createSpecimenRenderer(scene, renderer) {
   };
   membrane.customProgramCacheKey = () => 'stone-mu-watery-membrane-v3';
   const fluidMap = createSurfaceMaps('fluid', 4).map;
-  const fluid = new T.MeshPhysicalMaterial({ color: '#b999d5', map: fluidMap, roughness: 0.27,
-    clearcoat: 0.35, transparent: true, opacity: 0.16, depthWrite: false, envMapIntensity: 0.55 });
+  const fluid = new T.MeshPhysicalMaterial({ color: '#e3d5f1', map: fluidMap, roughness: 0.24,
+    clearcoat: 0.35, transparent: true, opacity: 0.085, depthWrite: false, envMapIntensity: 0.55 });
   const contactMaterial = new T.MeshBasicMaterial({ map: softContactTexture(), transparent: true,
     opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
   const views = new Map();

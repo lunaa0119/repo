@@ -1,7 +1,8 @@
 import * as T from 'three';
-import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261225-cement3';
+import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261225-light4';
 import { createTreeStem, createTreeRoot, crownSites } from './tree-form.mjs?v=20261223-canopy4';
-import {createRuinSlab,createRuinPost} from './ruin-form.mjs?v=20261225-cement3';
+import {createRuinSlab,createRuinPost} from './ruin-form.mjs?v=20261225-light4';
+import {createConcreteMaterial,projectConcreteUV} from './concrete-material.mjs?v=20261225-light4';
 
 function mossTexture() {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
@@ -20,8 +21,7 @@ function mossTexture() {
 
 export function createHabitatFinish(scene, session, renderer) {
   const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
-  const concrete = new T.MeshStandardMaterial({ ...createSurfaceMaps('concrete', anisotropy),
-    color: '#dedfe1', roughness: 0.94, bumpScale: 0.006 });
+  const concrete = createConcreteMaterial(anisotropy);
   const rust = new T.MeshStandardMaterial({ ...createSurfaceMaps('rust',anisotropy),color: '#d1b5a0',
     roughness: .91, bumpScale: .008, metalness: .14 });
   const crackMaterial = new T.LineBasicMaterial({ color: '#323931', transparent:true, opacity:.5 });
@@ -32,7 +32,7 @@ export function createHabitatFinish(scene, session, renderer) {
   // 邊角缺損、磨圓、部分埋入地面的殘片；與通行邊界使用相同位置與角度。
   session.fragments.forEach((p, i) => {
     const group = new T.Group(); group.position.set(p.x, p.bottom ?? -0.12, p.z); group.rotation.y = -p.angle;
-    const geo = createRuinSlab(p,i);
+    const geo = projectConcreteUV(createRuinSlab(p,i));
     const sampleMesh=new T.Mesh(geo), probe=new T.Raycaster();
     sampleMesh.updateMatrixWorld();
     function topAt(x,z) {probe.set(new T.Vector3(x,p.h+1,z),new T.Vector3(0,-1,0));
@@ -86,7 +86,7 @@ export function createHabitatFinish(scene, session, renderer) {
     scene.add(group);
   });
   for (const [i,p] of session.obstacles.filter(p => p.post).entries()) {
-    const post = new T.Mesh(createRuinPost(p,i+100),concrete);
+    const post = new T.Mesh(projectConcreteUV(createRuinPost(p,i+100)),concrete);
     post.position.set(p.x, p.h / 2, p.z); post.castShadow = post.receiveShadow = true; scene.add(post); blockers.push(post);
   }
   const barkMaps = createSurfaceMaps('bark', anisotropy);

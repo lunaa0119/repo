@@ -1,5 +1,15 @@
 # M3 課前準備與物種日誌
 
+## 2026-12-25｜淡紫透光、水窪與水泥光影
+
+- Luna授權調回淡淡透明紫、提高水窪透明度、查GitHub資源細化水泥並增加光影，完成後直接推送及公開。入口：[新版棲地](exploration.html?look=light4)。
+- 本體與觸手沿用共同薄膜材質，顏色改為淡薰衣草紫、減弱吸收及內部流紋遮擋；水窪opacity由0.66降為0.30，保留濕潤反光與水紋。材質參數不是「整體透明百分比」。
+- GitHub研究：[Poly Haven Public API](https://github.com/Poly-Haven/Public-API)可取得實拍PBR素材；[N8AO](https://github.com/N8python/n8ao)提供較完整的SSAO，但須串接額外pass與相依檔案；[three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer)為路徑追蹤方案，未加入目前持續移動的即時場景。
+- 實際採用Rob Tuytel的[Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02)，[CC0授權](https://polyhaven.com/license)：本機內附2K原始JPEG色彩、OpenGL法線及AO／粗糙度貼圖，合計約4.95 MB。色彩使用sRGB、資料貼圖保持線性；頂面與側面共用兩場景單位一塊的投影UV，避免側面拉伸，搭配既有真實凹凸網格及外露骨材。素材來源、原始網址、授權與檔案雜湊位於assets/materials/concrete-floor-02/README.md。
+- 斜向暖光、較弱冷色補光與既有4096／2048陰影貼圖拉出表面層次；利用現有深度貼圖增加小半徑接觸遮蔽，桌面10點／小螢幕6點，最大加深約30%，遠處淡出；與景深共用一個後處理pass。此為自行實作的輕量近似，未匯入N8AO或路徑追蹤器，也不宣稱真實光線傳播。
+- 檢查：62/62相關測試通過；下載檔案長度與MD5均吻合官方API metadata。另檢查水泥UV有限、兩單位一塊、未改變頂點位置；不把材質貼圖當成新增通行幾何。開場維持原版本。
+- AI：Codex、Node、Python、GitHub／Poly Haven官方資料與Chrome；2026-12-25；Prompt摘要與採用範圍為上述外觀、資源比較、實作、測試及發布。本人反思與創作理由由Luna自行撰寫。發布結果與瀏覽器限制將補記於notes.md。
+
 ## 2026-12-25｜速度中間值、落地大石不動、紫色一致與粗砂水泥
 
 - Luna回饋取放太快，要求兩版中間值；大石不能推動；本體不夠紫、觸手與身體顏色不同；提供粗砂水泥照片並要求建材表面有高低。已以現有工程修改，圖像只在暫存檢視、不貼入作品，開場保持原樣。
@@ -454,3 +464,5 @@ AI：Codex；2026-10-22；採用範圍：課程要求核對、既有程式檢查
 - 公開驗證：38 個資產逐一 HTTP 200 並 SHA-256 與發布包完全一致，包含新探索頁、CSS／JS、Three.js、Rapier 及聲音／字體資產；.nojekyll 為部署控制檔，不列入公開內容請求。驗證明細暫存 `/private/tmp/stone-mu-public-verification.json`。
 - 已另開 Chrome 公開網址分頁，保留使用者原本 122 mL 的本機遊玩分頁。原生自動化的頁面 URL／AX／截圖仍有更新延遲，只見純色預覽，未把此次瀏覽器嘗試算作互動遊玩驗收；線上可取得最新版檔案與 Pages 建置已獨立確認。
 - 可分享網址：https://lunaa0119.github.io/repo/m3-creature/exploration.html 。既有觀察室仍在 https://lunaa0119.github.io/repo/m3-creature/ ，根入口維持導至觀察室並提供「進入棲地漫遊」。後續先依實際試玩回饋改善，再做完整探索及開場。以上為當前版本公開，不代表完整課程作業或本人反思已完成。
+
+- 發布前檢查補記：靜態包71個網站資產加.nojekyll，共72檔；JS語法、相對模組引用與新增材質檔案皆通過，開場檔案與HEAD逐檔一致。Chrome確實請求新模組與三張水泥貼圖且回HTTP 200；DevTools當時顯示0則console訊息，但截圖仍只有單色、AX缺少網頁內容，因此未宣稱完成本次美術目視、實際幀率或手機驗收。

@@ -1,12 +1,12 @@
 import * as T from 'three';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-cement3';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-cement3';
-import { groundHeight, grain } from './surface-detail.mjs?v=20261225-cement3';
-import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-cement3';
-import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-cement3';
-import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-cement3';
-import {macroFraming} from './visual-style.mjs?v=20261225-cement3';
-import {createMacroOptics} from './macro-optics.mjs?v=20261225-cement3';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-light4';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-light4';
+import { groundHeight, grain } from './surface-detail.mjs?v=20261225-light4';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-light4';
+import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-light4';
+import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-light4';
+import {macroFraming} from './visual-style.mjs?v=20261225-light4';
+import {createMacroOptics} from './macro-optics.mjs?v=20261225-light4';
 
 export function createExplorationVisual(container, session, onError) {
   const scene = new T.Scene();
@@ -21,9 +21,9 @@ export function createExplorationVisual(container, session, onError) {
   container.append(renderer.domElement);
   const camera = new T.PerspectiveCamera(43, 1, 0.025, 110);
   const optics = createMacroOptics(renderer);
-  scene.add(new T.HemisphereLight('#d8dfd7', '#333c30', 1.05));
-  const sunlight = new T.DirectionalLight('#f3e8cf', 2.1);
-  sunlight.position.set(-5, 12, 6); sunlight.castShadow = true;
+  scene.add(new T.HemisphereLight('#dce0e8', '#34372e', 0.82));
+  const sunlight = new T.DirectionalLight('#f6e5cc', 2.55);
+  sunlight.position.set(-8, 8, 5); sunlight.castShadow = true;
   const shadowSize = innerWidth > 760 && renderer.capabilities.maxTextureSize >= 4096 ? 4096 : 2048;
   sunlight.shadow.mapSize.set(shadowSize, shadowSize); sunlight.shadow.camera.left = sunlight.shadow.camera.bottom = -11;
   sunlight.shadow.camera.right = sunlight.shadow.camera.top = 11;
@@ -31,13 +31,13 @@ export function createExplorationVisual(container, session, onError) {
   sunlight.shadow.bias = -0.00012; sunlight.shadow.normalBias = 0.003;
   sunlight.shadow.radius = 3;
   scene.add(sunlight, sunlight.target);
-  const fill = new T.DirectionalLight('#bbcbd0', 0.55); fill.position.set(6, 5, -8); scene.add(fill);
+  const fill = new T.DirectionalLight('#bdcce2', 0.42); fill.position.set(6, 5, -8); scene.add(fill);
   const specimens = createSpecimenRenderer(scene, renderer);
   const habitat = createDetailedHabitat(scene, renderer, session.world.stones.length, session.world);
   const feedback=createHabitatFeedback(scene);
   const finish = createHabitatFinish(scene, session, renderer), { blockers } = finish;
-  const waterMaterial = new T.MeshPhysicalMaterial({ color: '#7c9388', roughness: 0.11,
-    metalness: 0, clearcoat: 1, transparent: true, opacity: 0.66, envMapIntensity: 1.45, depthWrite: false });
+  const waterMaterial = new T.MeshPhysicalMaterial({ color: '#bed1cb', roughness: 0.085,
+    metalness: 0, clearcoat: 1, transparent: true, opacity: 0.30, envMapIntensity: 1.25, depthWrite: false });
   const pools = session.pools.map((p, i) => {
     const geo = new T.RingGeometry(0,1,64,8).rotateX(-Math.PI / 2);
     const vertices = geo.attributes.position;
@@ -90,8 +90,8 @@ export function createExplorationVisual(container, session, onError) {
     if (!cameraReady) { camera.position.copy(desired); cameraReady = true; }
     else camera.position.lerp(desired, 1 - Math.exp(-dt * 9));
     camera.position.y = Math.max(groundHeight(camera.position.x,camera.position.z)+.16, camera.position.y); camera.lookAt(target);
-    sunlight.position.set(a.x - 5, 12, a.z + 6); sunlight.target.position.set(a.x, 0, a.z);
-    sunlight.intensity += ((current.weather === 'rain' ? 1.1 : 2.1) - sunlight.intensity) * 0.03;
+    sunlight.position.set(a.x - 8, 8, a.z + 5); sunlight.target.position.set(a.x, 0, a.z);
+    sunlight.intensity += ((current.weather === 'rain' ? 1.2 : 2.55) - sunlight.intensity) * 0.03;
     rain.visible = w.settings.rain;
     if (rain.visible) {
       for (let i = 0; i < 500; i++) {

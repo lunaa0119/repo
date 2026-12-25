@@ -1,4 +1,4 @@
-import {rockRadius} from './stone-shape.mjs?v=20261225-cement3';
+import {rockRadius} from './stone-shape.mjs?v=20261225-light4';
 
 export function anchorPosition(agent,anchor) {
   const c=Math.cos(agent.angle),s=Math.sin(agent.angle);

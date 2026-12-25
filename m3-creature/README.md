@@ -1,5 +1,15 @@
 # M3 個體
 
+## 2026-12-25｜淡紫透光、水窪與水泥光影
+
+- Luna授權調回淡淡透明紫、提高水窪透明度、查GitHub資源細化水泥並增加光影，完成後直接推送及公開。入口：[新版棲地](exploration.html?look=light4)。
+- 本體與觸手沿用共同薄膜材質，顏色改為淡薰衣草紫、減弱吸收及內部流紋遮擋；水窪opacity由0.66降為0.30，保留濕潤反光與水紋。材質參數不是「整體透明百分比」。
+- GitHub研究：[Poly Haven Public API](https://github.com/Poly-Haven/Public-API)可取得實拍PBR素材；[N8AO](https://github.com/N8python/n8ao)提供較完整的SSAO，但須串接額外pass與相依檔案；[three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer)為路徑追蹤方案，未加入目前持續移動的即時場景。
+- 實際採用Rob Tuytel的[Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02)，[CC0授權](https://polyhaven.com/license)：本機內附2K原始JPEG色彩、OpenGL法線及AO／粗糙度貼圖，合計約4.95 MB。色彩使用sRGB、資料貼圖保持線性；頂面與側面共用兩場景單位一塊的投影UV，避免側面拉伸，搭配既有真實凹凸網格及外露骨材。素材來源、原始網址、授權與檔案雜湊位於assets/materials/concrete-floor-02/README.md。
+- 斜向暖光、較弱冷色補光與既有4096／2048陰影貼圖拉出表面層次；利用現有深度貼圖增加小半徑接觸遮蔽，桌面10點／小螢幕6點，最大加深約30%，遠處淡出；與景深共用一個後處理pass。此為自行實作的輕量近似，未匯入N8AO或路徑追蹤器，也不宣稱真實光線傳播。
+- 檢查：62/62相關測試通過；下載檔案長度與MD5均吻合官方API metadata。另檢查水泥UV有限、兩單位一塊、未改變頂點位置；不把材質貼圖當成新增通行幾何。開場維持原版本。
+- AI：Codex、Node、Python、GitHub／Poly Haven官方資料與Chrome；2026-12-25；Prompt摘要與採用範圍為上述外觀、資源比較、實作、測試及發布。本人反思與創作理由由Luna自行撰寫。發布結果與瀏覽器限制將補記於notes.md。
+
 ## 2026-12-25｜中速取放、固定大石與紫色薄膜（本機）
 
 - [本機版本對應入口](exploration.html?look=cement3)。依Luna回饋，取放改為前後兩版「時間」的中間值：小／中／大取石1.725／2.625／3.75秒，落地1.2／1.8／2.475秒，三顆並行保留。
