@@ -1,12 +1,14 @@
 import RAPIER from './vendor/rapier-0.21.0/rapier.mjs';
-import {rockSamples,rockBounds,rockRotation} from './stone-shape.mjs?v=20261225-gravel2';
-import {stableStoneTarget} from './specimen-contact.mjs?v=20261225-gravel2';
-import {groundHeight,groundMeshData} from './surface-detail.mjs?v=20261225-gravel2';
-import {stoneWeight,limitStoneMotion} from './stone-weight.mjs?v=20261225-gravel2';
+import {rockSamples,rockBounds,rockRotation} from './stone-shape.mjs?v=20261225-cement3';
+import {stableStoneTarget,groundStoneTarget} from './specimen-contact.mjs?v=20261225-cement3';
+import {groundHeight,groundMeshData} from './surface-detail.mjs?v=20261225-cement3';
+import {stoneWeight,limitStoneMotion} from './stone-weight.mjs?v=20261225-cement3';
 
 let initialized;
 export async function initContactPhysics() {await (initialized??=RAPIER.init());}
 const attached=s=>!!(s.carrier||s.grab||s.drop);
+const bodyType=s=>attached(s)?RAPIER.RigidBodyType.KinematicPositionBased:
+  stoneWeight(s).kind==='large'?RAPIER.RigidBodyType.Fixed:RAPIER.RigidBodyType.Dynamic;
 
 export class ContactPhysics {
   constructor(world) {
@@ -42,8 +44,10 @@ export class ContactPhysics {
       this.engine.removeRigidBody(e.body);this.entries.delete(id);w.physicalPoses.delete(id);
     }
     for (const {s} of near.slice(0,640)) if (!this.entries.has(s.id)) {
-      const target=s.restPose??stableStoneTarget(w,s,groundHeight),type=attached(s)?RAPIER.RigidBodyType.KinematicPositionBased:RAPIER.RigidBodyType.Dynamic,weight=stoneWeight(s);
-      const desc=(attached(s)?RAPIER.RigidBodyDesc.kinematicPositionBased():RAPIER.RigidBodyDesc.dynamic())
+      const type=bodyType(s),weight=stoneWeight(s);
+      const target=type===RAPIER.RigidBodyType.Fixed?groundStoneTarget(s,groundHeight):s.restPose??stableStoneTarget(w,s,groundHeight);
+      const desc=(type===RAPIER.RigidBodyType.KinematicPositionBased?RAPIER.RigidBodyDesc.kinematicPositionBased():
+        type===RAPIER.RigidBodyType.Fixed?RAPIER.RigidBodyDesc.fixed():RAPIER.RigidBodyDesc.dynamic())
         .setTranslation(target.x,target.y,target.z).setRotation(target.rotation).setLinearDamping(weight.linear).setAngularDamping(weight.angular).setCcdEnabled(true);
       const body=this.engine.createRigidBody(desc),points=new Float32Array(rockSamples(s).flatMap(p=>[p.x,p.y,p.z]));
       const collider=RAPIER.ColliderDesc.convexHull(points);
@@ -59,9 +63,13 @@ export class ContactPhysics {
     // 液態本體沒有推擠地面石頭的剛體外殼；承托交給共用膜面與主動吸附。
     const targets=new Map();
     for (const [id,e] of this.entries) {
-      const s=e.stone,isAttached=attached(s),type=isAttached?RAPIER.RigidBodyType.KinematicPositionBased:RAPIER.RigidBodyType.Dynamic;
+      const s=e.stone,isAttached=attached(s),type=bodyType(s);
       if (type!==e.type) {
         e.body.setBodyType(type,true);e.body.setLinvel({x:0,y:0,z:0},true);e.body.setAngvel({x:0,y:0,z:0},true);e.type=type;
+        if(type===RAPIER.RigidBodyType.Fixed) {
+          const rest=groundStoneTarget(s,groundHeight);
+          e.body.setTranslation({x:rest.x,y:rest.y,z:rest.z},true);e.body.setRotation(rest.rotation,true);
+        }
       }
       if (isAttached) targets.set(id,stableStoneTarget(w,s,groundHeight));
     }

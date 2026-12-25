@@ -1,8 +1,8 @@
 import * as T from '../m2-species/vendor/three.module.js';
 
 // 固定種子的地形及材質；圖像參考不直接貼到地面。
-import {grain,noise,relief} from './terrain.mjs?v=20261225-gravel2';
-export {grain,noise,relief,groundHeight,groundNormal,groundMeshData} from './terrain.mjs?v=20261225-gravel2';
+import {grain,noise,relief} from './terrain.mjs?v=20261225-cement3';
+export {grain,noise,relief,groundHeight,groundNormal,groundMeshData} from './terrain.mjs?v=20261225-cement3';
 
 function texture(canvas, colour = false) {
   const t = new T.CanvasTexture(canvas);
@@ -37,12 +37,11 @@ export function createSurfaceMaps(kind, anisotropy = 4) {
       height = coarse * 0.45 + fine * 0.44 + speck * 0.11;
       rough = 0.64 + fine * 0.32 - quartz;
     } else if (kind === 'concrete') {
-      const pores=noise(u*72,v*72,311,72), pebbles=noise(u*37,v*37,519,37);
-      const pore = Math.max(0, .32 - pores) * 1.25;
-      const aggregate = pebbles>.64 ? (pebbles-.64)*.65 : speck < .012 ? -.1 : 0;
-      const s = .74 + coarse*.18 + (fine-.5)*.11 + aggregate - pore;
-      rgb = [185*s,184*s,174*s]; height = .48 + fine*.17 + coarse*.13 + aggregate - pore*.7;
-      rough = .72 + pores*.25;
+      const pores=noise(u*104,v*104,311,104),pebbles=noise(u*45,v*45,519,45);
+      const pore=Math.max(0,.31-pores)*1.15,aggregate=Math.max(0,pebbles-.60)*.62;
+      const s=.77+coarse*.11+(fine-.5)*.10+(speck-.5)*.09+aggregate-pore;
+      rgb=[174*s,176*s,172*s];height=.46+fine*.2+coarse*.08+aggregate-pore*.75;
+      rough=.8+pores*.18;
     } else if (kind === 'rust') {
       const crust=noise(u*44,v*44,418,44), ribs=(.5+.5*Math.sin(v*Math.PI*120+u*5))**12;
       rgb=[72+coarse*58+crust*24,47+coarse*28,31+coarse*18];
@@ -54,7 +53,7 @@ export function createSurfaceMaps(kind, anisotropy = 4) {
       rough = 0.86 + fine * 0.12;
     } else if (kind === 'fluid') {
       const flow = 0.5 + 0.5 * Math.sin(u * Math.PI * 6 + v * Math.PI * 2 + coarse * 7);
-      rgb = [177 + flow * 42, 193 + flow * 35, 164 + flow * 40];
+      rgb = [179+flow*40,151+flow*35,207+flow*32];
       height = coarse; rough = 0.7;
     } else if (kind === 'leaf') {
       const midrib=Math.exp(-Math.abs(u-.5)*180),ribs=(.5+.5*Math.cos((v+Math.abs(u-.5)*.37)*Math.PI*24))**24;

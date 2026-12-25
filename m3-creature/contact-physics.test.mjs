@@ -4,6 +4,7 @@ import {ContactPhysics,initContactPhysics} from './contact-physics.mjs';
 import {membraneHeight} from './specimen-contact.mjs?v=20261224-release1';
 import {rotatedRockSamples} from './stone-shape.mjs?v=20261224-release1';
 import {groundHeight} from './surface-detail.mjs?v=20261224-release1';
+import RAPIER from './vendor/rapier-0.21.0/rapier.mjs';
 
 await initContactPhysics();
 function fixture(active=false) {
@@ -42,18 +43,39 @@ test('液態身體滑過石底時不額外推動石頭，膜面在石頭處攤�
   } finally {p.dispose();baseline.dispose();}
 });
 
-test('相同撞擊下大石比小石難移動，強烈撞擊也不會把大石高速拋飛',()=>{
+test('小石可被撞動，落地大石保持固定且不會被強烈撞擊拋飛',()=>{
   const w=fixture();Object.assign(w.stones[0],{size:.08,x:-1});Object.assign(w.stones[1],{size:.27,x:1});
   const p=new ContactPhysics(w);
   try {
     run(p,w,120);const small=p.entries.get(0).body,large=p.entries.get(1).body;
-    assert.ok(large.mass()>small.mass()*50);
+    assert.equal(large.bodyType(),RAPIER.RigidBodyType.Fixed);
     const before=[small.translation().x,large.translation().x];
     for (const b of [small,large]) b.applyImpulse({x:.003,y:0,z:0},true);
     run(p,w,30);
     assert.ok(Math.abs(small.translation().x-before[0])>Math.abs(large.translation().x-before[1])+.005);
     large.applyImpulse({x:100,y:100,z:0},true);run(p,w,1);
     const v=large.linvel();assert.ok(Math.hypot(v.x,v.z)<=.075001);assert.ok(v.y<=.045001);
+  } finally {p.dispose();}
+});
+
+test('搬運物碰撞推不動落地大石；主動抓取可移動，放回後重新固定',()=>{
+  const w=fixture(true);w.stones=w.stones.slice(0,1);const stone=w.stones[0];stone.size=.26;
+  const p=new ContactPhysics(w);
+  try {
+    const large=p.entries.get(0).body,before=large.translation();
+    const pusher=p.engine.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(-.8,before.y,0));
+    p.engine.createCollider(RAPIER.ColliderDesc.ball(.12),pusher);
+    for(let i=0;i<120;i++) {
+      pusher.setNextKinematicTranslation({x:-.8+i/120*1.6,y:before.y,z:0});w.time+=1/60;p.step(1/60);
+    }
+    assert.deepEqual(large.translation(),before);
+    stone.grab={ownerId:0,age:1.4,duration:2,anchor:{front:.1,side:0},from:{x:0,z:0}};
+    w.time+=1/60;p.step(1/60);assert.equal(large.bodyType(),RAPIER.RigidBodyType.KinematicPositionBased);
+    assert.ok(large.translation().y>before.y+.1);
+    stone.grab=null;stone.x=1.2;stone.z=-.4;w.time+=1/60;p.step(1/60);
+    assert.equal(large.bodyType(),RAPIER.RigidBodyType.Fixed);assert.ok(Math.abs(large.translation().x-1.2)<1e-6);
+    const placed=large.translation();large.applyImpulse({x:100,y:100,z:100},true);run(p,w,30);
+    assert.deepEqual(large.translation(),placed);assert.equal(w.agent.water,170);
   } finally {p.dispose();}
 });
 

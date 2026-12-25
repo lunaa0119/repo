@@ -2,9 +2,9 @@
 export const MAX_STONE_ACTIONS=3;
 export function handlingTiming(world,stone) {
   const weight=stoneWeight(stone);
-  return {grab:(world.liquidBody?weight.grab:world.stableShell?2.15:1.65)*.5,
-    land:(world.liquidBody?weight.land:world.stableShell?1.55:1.15)*.5,
-    retract:.2,withdraw:world.stableShell ? .25 : .35};
+  return {grab:(world.liquidBody?weight.grab:world.stableShell?2.15:1.65)*.75,
+    land:(world.liquidBody?weight.land:world.stableShell?1.55:1.15)*.75,
+    retract:.3,withdraw:world.stableShell ? .375 : .525};
 }
 export function stoneWeight(stone) {
   if (stone.size<.115) return {kind:'small',density:25,friction:1,restitution:.025,linear:2.5,angular:4,

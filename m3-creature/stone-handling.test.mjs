@@ -18,14 +18,14 @@ function fixture() {
   return s;
 }
 const active=w=>w.stones.filter(s=>s.grab||s.drop).length;
-test('最多三顆同時取石，接觸前不動，約1.2秒完成小石抓取且水量守恆',()=>{
+test('最多三顆同時取石，接觸前不動，以兩版中間速度約1.8秒完成小石抓取',()=>{
   const s=fixture(),w=s.world,total=totalWater(w),before=w.stones.map(p=>({x:p.x,z:p.z}));
   s.step(1/30);assert.equal(w.stones.filter(p=>p.grab).length,MAX_STONE_ACTIONS);
   for(let i=0;i<4;i++) s.step(1/30);
   w.stones.slice(0,3).forEach((p,i)=>{const {x,z}=stonePosition(w,p);assert.deepEqual({x,z},before[i]);});
   const paths=tentaclePaths(w,(_w,s)=>({x:s.x,y:.1,z:s.z}));
   assert.equal(paths.length,3);assert.equal(new Set(paths.map(p=>JSON.stringify(p.start))).size,3);
-  for(let i=0;i<36;i++) {s.step(1/30);assert.ok(active(w)<=MAX_STONE_ACTIONS);}
+  for(let i=0;i<50;i++) {s.step(1/30);assert.ok(active(w)<=MAX_STONE_ACTIONS);if(i===32) assert.equal(w.picked,0);}
   assert.ok(w.picked>=3);assert.ok(Math.abs(totalWater(w)-total)<1e-6);
   for(const p of w.stones.filter(p=>p.carrier)) assert.ok(slotFits(w,w.agent,p,p.carrier.anchor));
 });
@@ -37,7 +37,7 @@ test('三顆能同時放下，落點彼此保留間距，落地釋放且不遺�
   for(let i=0;i<3;i++) for(let j=i+1;j<3;j++) {
     const a=w.stones[i],b=w.stones[j];assert.ok(Math.hypot(a.drop.to.x-b.drop.to.x,a.drop.to.z-b.drop.to.z)>rockRadius(a)+rockRadius(b));
   }
-  for(let i=0;i<36;i++) s.step(1/30);
+  for(let i=0;i<50;i++) {s.step(1/30);if(i===28) assert.equal(w.released,0);}
   assert.equal(w.released,3);assert.equal(w.stones.length,3);
   assert.ok(w.stones.every(p=>!p.carrier&&!p.drop));assert.ok(Math.abs(totalWater(w)-total)<1e-6);
 });
@@ -52,8 +52,8 @@ test('三顆同步取放的完整物理過程不互相穿透，數量與水量�
   const s=fixture(),w=s.world,total=totalWater(w);w.stones=w.stones.slice(0,3);
   const physics=new ContactPhysics(w);
   try {
-    for(let frame=0;frame<180;frame++) {
-      if(frame===85) w.stones.forEach(p=>{if(p.carrier) p.carrier.progress=1;});
+    for(let frame=0;frame<240;frame++) {
+      if(frame===120) w.stones.forEach(p=>{if(p.carrier) p.carrier.progress=1;});
       s.step(1/60);physics.step(1/60);assert.ok(active(w)<=MAX_STONE_ACTIONS);
       const entries=[...physics.entries.values()];
       for(let i=0;i<entries.length;i++) for(let j=i+1;j<entries.length;j++) {

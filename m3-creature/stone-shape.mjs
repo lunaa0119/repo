@@ -1,5 +1,5 @@
 import * as T from '../m2-species/vendor/three.module.js';
-import {grain,relief} from './surface-detail.mjs?v=20261225-gravel2';
+import {grain,relief} from './surface-detail.mjs?v=20261225-cement3';
 
 const geometries=[],samples=[],verticalBounds=[],scaledCache=new WeakMap();
 export function rockGeometry(variant) {

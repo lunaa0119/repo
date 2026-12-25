@@ -1,12 +1,12 @@
 import * as T from 'three';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-gravel2';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-gravel2';
-import { groundHeight, grain } from './surface-detail.mjs?v=20261225-gravel2';
-import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-gravel2';
-import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-gravel2';
-import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-gravel2';
-import {macroFraming} from './visual-style.mjs?v=20261225-gravel2';
-import {createMacroOptics} from './macro-optics.mjs?v=20261225-gravel2';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-cement3';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-cement3';
+import { groundHeight, grain } from './surface-detail.mjs?v=20261225-cement3';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-cement3';
+import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-cement3';
+import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-cement3';
+import {macroFraming} from './visual-style.mjs?v=20261225-cement3';
+import {createMacroOptics} from './macro-optics.mjs?v=20261225-cement3';
 
 export function createExplorationVisual(container, session, onError) {
   const scene = new T.Scene();

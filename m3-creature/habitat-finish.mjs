@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261225-gravel2';
+import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261225-cement3';
 import { createTreeStem, createTreeRoot, crownSites } from './tree-form.mjs?v=20261223-canopy4';
-import {createRuinSlab} from './ruin-form.mjs?v=20261225-gravel2';
+import {createRuinSlab,createRuinPost} from './ruin-form.mjs?v=20261225-cement3';
 
 function mossTexture() {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
@@ -21,13 +21,13 @@ function mossTexture() {
 export function createHabitatFinish(scene, session, renderer) {
   const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   const concrete = new T.MeshStandardMaterial({ ...createSurfaceMaps('concrete', anisotropy),
-    color: '#ddd9cc', roughness: 0.9, bumpScale: 0.014 });
+    color: '#dedfe1', roughness: 0.94, bumpScale: 0.006 });
   const rust = new T.MeshStandardMaterial({ ...createSurfaceMaps('rust',anisotropy),color: '#d1b5a0',
     roughness: .91, bumpScale: .008, metalness: .14 });
   const crackMaterial = new T.LineBasicMaterial({ color: '#323931', transparent:true, opacity:.5 });
   const moss = new T.MeshStandardMaterial({ map: mossTexture(), transparent: true, alphaTest: 0.12,
     roughness: 1, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
-  const aggregate = new T.MeshStandardMaterial({ color: '#888d81', roughness: 1 });
+  const aggregate = new T.MeshStandardMaterial({ color: '#bfc0b9', roughness: .98 });
   const blockers = [], dummy = new T.Object3D();
   // 邊角缺損、磨圓、部分埋入地面的殘片；與通行邊界使用相同位置與角度。
   session.fragments.forEach((p, i) => {
@@ -39,16 +39,26 @@ export function createHabitatFinish(scene, session, renderer) {
       return probe.intersectObject(sampleMesh,false)[0]?.point.y;}
     const slab = new T.Mesh(geo, concrete); slab.castShadow = slab.receiveShadow = true;
     group.add(slab); blockers.push(slab);
-    const embedded = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), aggregate, 60);
-    const aggregateColour=new T.Color();
-    for (let j = 0; j < 60; j++) {
-      const x = (grain(i,j,17) - 0.5) * p.w * 0.82, z = (grain(i,j,18) - 0.5) * p.d * 0.7;
-      const top=topAt(x,z);
-      dummy.position.set(x, top===undefined ? -2 : top-.012, z); dummy.rotation.set(j, i, j * 0.7);
-      const size = 0.013 + grain(i,j,19)**2 * 0.044;
-      dummy.scale.set(size, size * 0.5, size); dummy.updateMatrix(); embedded.setMatrixAt(j, dummy.matrix);
-      aggregateColour.setHSL(.1+grain(i,j,57)*.08,.06,.35+grain(i,j,58)*.28); embedded.setColorAt(j,aggregateColour);
-    } embedded.receiveShadow = true; group.add(embedded);
+    const count=Math.min(420,Math.max(96,Math.round((p.w*p.d+2*p.w*p.h+2*p.d*p.h)*8)));
+    const embedded = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), aggregate, count);
+    const aggregateColour=new T.Color(),up=new T.Vector3(0,1,0);
+    const areas=[p.w*p.d,p.w*p.h,p.w*p.h,p.d*p.h,p.d*p.h],totalArea=areas.reduce((a,b)=>a+b,0);
+    for (let j = 0; j < count; j++) {
+      let pick=grain(i,j,51)*totalArea,face=0;while(face<4&&pick>areas[face]) {pick-=areas[face];face++;}
+      const x=(grain(i,j,17)-.5)*p.w*.92,z=(grain(i,j,18)-.5)*p.d*.92,y=grain(i,j,52)*p.h*.92;
+      const origins=[new T.Vector3(x,p.h+1,z),new T.Vector3(x,y,p.d+1),new T.Vector3(x,y,-p.d-1),
+        new T.Vector3(p.w+1,y,z),new T.Vector3(-p.w-1,y,z)];
+      const directions=[new T.Vector3(0,-1,0),new T.Vector3(0,0,-1),new T.Vector3(0,0,1),new T.Vector3(-1,0,0),new T.Vector3(1,0,0)];
+      probe.set(origins[face],directions[face]);const hit=probe.intersectObject(sampleMesh,false)[0];
+      const size=.01+grain(i,j,19)**2*.025;
+      if(hit) {
+        dummy.position.copy(hit.point).addScaledVector(hit.face.normal,-size*.28);
+        dummy.quaternion.setFromUnitVectors(up,hit.face.normal).multiply(new T.Quaternion().setFromAxisAngle(up,j*2.4));
+        dummy.scale.set(size,size*.55,size*(.7+grain(i,j,53)*.6));
+      } else {dummy.position.set(0,-2,0);dummy.scale.setScalar(0);}
+      dummy.updateMatrix();embedded.setMatrixAt(j,dummy.matrix);
+      aggregateColour.setHSL(.12,.015,.24+grain(i,j,58)*.35);embedded.setColorAt(j,aggregateColour);
+    } embedded.castShadow=embedded.receiveShadow=true; group.add(embedded);
     for (let j = 0; j < 3; j++) {
       const points = [];
       const start = (grain(i,j,21) - 0.5) * p.w * 0.65;
@@ -75,8 +85,8 @@ export function createHabitatFinish(scene, session, renderer) {
     sampleMesh.material.dispose();
     scene.add(group);
   });
-  for (const p of session.obstacles.filter(p => p.post)) {
-    const post = new T.Mesh(new T.CylinderGeometry(p.w * 0.4, p.w * 0.46, p.h, 16), concrete);
+  for (const [i,p] of session.obstacles.filter(p => p.post).entries()) {
+    const post = new T.Mesh(createRuinPost(p,i+100),concrete);
     post.position.set(p.x, p.h / 2, p.z); post.castShadow = post.receiveShadow = true; scene.add(post); blockers.push(post);
   }
   const barkMaps = createSurfaceMaps('bark', anisotropy);
