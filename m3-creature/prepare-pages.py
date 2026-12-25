@@ -31,12 +31,15 @@ def main():
         "body-deformation.mjs", "volumetric-light.mjs",
         "bark-material.mjs", "rebar-form.mjs", "spatial-acceleration.mjs",
         "habitat-environment.mjs", "surface-mesh.mjs",
+        "forest-light.mjs",
         "vendor/three-mesh-bvh-0.10.1/index.mjs", "vendor/three-mesh-bvh-0.10.1/LICENSE", "vendor/three-mesh-bvh-0.10.1/README.md",
         "vendor/rapier-0.21.0/rapier.mjs", "vendor/rapier-0.21.0/LICENSE", "vendor/rapier-0.21.0/README.md",
     )]
     files += ["m2-species/vendor/" + name for name in (
-        "three.module.js", "three.core.js", "OrbitControls.js", "LICENSE",
+        "three.module.js", "three.core.js", "OrbitControls.js", "LICENSE", "chunked-module.mjs", "CHUNKED-LOADING.md",
     )]
+    for directory in ("m2-species/vendor/three-core-parts", "m3-creature/vendor/rapier-0.21.0/rapier-parts"):
+        files += [str(path.relative_to(root)) for path in sorted((root / directory).iterdir()) if path.is_file()]
     files += [str(path.relative_to(root)) for path in sorted(
         (root / "m3-creature/assets").rglob("*")
     ) if path.is_file() and path.name not in ('.gitignore', 'long-rain-ambience-1247.mp3')]

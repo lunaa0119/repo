@@ -1,4 +1,4 @@
-import * as T from '../m2-species/vendor/three.module.js';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
 
 export function createBarkMaterial(anisotropy=4) {
   const loader=new T.TextureLoader();
@@ -11,5 +11,5 @@ export function createBarkMaterial(anisotropy=4) {
   const arm=texture('ao-rough-metal-1k.jpg'),height=texture('height-2k.jpg');
   return new T.MeshStandardMaterial({map,normalMap,aoMap:arm,roughnessMap:arm,
     displacementMap:height,displacementScale:.055,displacementBias:-.0275,
-    color:'#c9c3bc',roughness:.96,metalness:0,normalScale:new T.Vector2(1.1,1.1),aoMapIntensity:.85});
+    color:'#f3f0ed',roughness:.96,metalness:0,normalScale:new T.Vector2(1,1),aoMapIntensity:.60});
 }

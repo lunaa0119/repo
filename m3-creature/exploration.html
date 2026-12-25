@@ -4,8 +4,8 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1c2023">
   <title>石殻姆 · 棲地漫遊</title>
-  <link rel="stylesheet" href="./exploration.css?v=20261225-refine8c">
-  <script type="importmap">{"imports":{"three":"../m2-species/vendor/three.module.js"}}</script>
+  <link rel="stylesheet" href="./exploration.css?v=20261225-canopy9b">
+  <script type="importmap">{"imports":{"three":"../m2-species/vendor/three.module.js?v=chunks1"}}</script>
 </head>
 <body>
   <main id="experience" aria-label="石殻姆棲地漫遊">
@@ -64,6 +64,9 @@
     (() => {
       const enter=document.getElementById('enter'),message=document.getElementById('error');
       enter.textContent='正在載入場景…';
+      addEventListener('stone-mu:load-progress',event=>{
+        if(enter.disabled)enter.textContent=`載入場景 ${event.detail.completed}/${event.detail.total}…`;
+      });
       const unavailable=() => {
         if(!enter.disabled)return;
         message.hidden=false;message.textContent='棲地載入中斷，請重新載入此頁。';
@@ -71,7 +74,7 @@
       addEventListener('error',unavailable,true);
       addEventListener('unhandledrejection',unavailable);
       const program=document.createElement('script');program.type='module';
-      program.src='./exploration.mjs?v=20261225-refine8-startup';
+      program.src='./exploration.mjs?v=20261225-canopy9b';
       program.addEventListener('error',unavailable);document.body.append(program);
     })();
   </script>

@@ -1,37 +1,38 @@
 import * as T from 'three';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-refine8c';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-refine8c';
-import { groundHeight, grain } from './surface-detail.mjs?v=20261225-refine8c';
-import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-refine8c';
-import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-refine8c';
-import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-refine8c';
-import {macroFraming} from './visual-style.mjs?v=20261225-refine8c';
-import {createMacroOptics} from './macro-optics.mjs?v=20261225-refine8c';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-canopy9b';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-canopy9b';
+import { groundHeight, grain } from './surface-detail.mjs?v=20261225-canopy9b';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-canopy9b';
+import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-canopy9b';
+import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-canopy9b';
+import {macroFraming} from './visual-style.mjs?v=20261225-canopy9b';
+import {createMacroOptics} from './macro-optics.mjs?v=20261225-canopy9b';
+import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261225-canopy9b';
 
 export function createExplorationVisual(container, session, onError) {
   const scene = new T.Scene();
-  scene.background = new T.Color('#45434c'); scene.fog = new T.FogExp2('#45434c', 0.085);
+  scene.background = new T.Color(light.fogColour); scene.fog = new T.FogExp2(light.fogColour,light.fogDensity);
   const renderer = new T.WebGLRenderer({ antialias: true });
   const pixelRatio = () => Math.min(devicePixelRatio || 1, innerWidth <= 760 ? 1.75 : 2);
   renderer.setPixelRatio(pixelRatio());
   renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = .92;
+  renderer.toneMappingExposure = light.exposure;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.debug.onShaderError = (gl, program, vertex, fragment) => onError(gl.getShaderInfoLog(fragment) || gl.getShaderInfoLog(vertex));
   container.append(renderer.domElement);
   const camera = new T.PerspectiveCamera(43, 1, 0.025, 110);
   const optics = createMacroOptics(renderer);
-  scene.add(new T.HemisphereLight('#ccd0e1', '#34352e', 0.60));
-  const sunlight = new T.DirectionalLight('#f6e5cc', 2.15);
-  sunlight.position.set(-16, 18, 10); sunlight.castShadow = true;
+  scene.add(new T.HemisphereLight(light.skyColour,light.groundColour,light.hemisphere));
+  const sunlight = new T.DirectionalLight(light.sunColour,light.sunIntensity);
+  sunlight.position.set(light.sun.x,light.sun.y,light.sun.z); sunlight.castShadow = true;
   const shadowSize = innerWidth > 760 && renderer.capabilities.maxTextureSize >= 4096 ? 4096 : 2048;
-  sunlight.shadow.mapSize.set(shadowSize, shadowSize); sunlight.shadow.camera.left = sunlight.shadow.camera.bottom = -15;
-  sunlight.shadow.camera.right = sunlight.shadow.camera.top = 15;
-  sunlight.shadow.camera.near = 0.1; sunlight.shadow.camera.far = 65;
+  sunlight.shadow.mapSize.set(shadowSize, shadowSize); sunlight.shadow.camera.left = sunlight.shadow.camera.bottom = -light.shadowWidth/2;
+  sunlight.shadow.camera.right = sunlight.shadow.camera.top = light.shadowWidth/2;
+  sunlight.shadow.camera.near = 0.1; sunlight.shadow.camera.far = light.shadowFar;
   sunlight.shadow.bias = -0.00020; sunlight.shadow.normalBias = 0.014;
   sunlight.shadow.radius = 3;
   scene.add(sunlight, sunlight.target);
-  const fill = new T.DirectionalLight('#bdc6dd', 0.22); fill.position.set(6, 5, -8); scene.add(fill);
+  const fill = new T.DirectionalLight('#ced4e5',light.fill); fill.position.set(-8,8,12); scene.add(fill);
   const specimens = createSpecimenRenderer(scene, renderer);
   const habitat = createDetailedHabitat(scene, renderer, session.world.stones.length, session.world);
   const feedback=createHabitatFeedback(scene);
@@ -81,9 +82,9 @@ export function createExplorationVisual(container, session, onError) {
         }
       });
     }
-    const purple = current.weather === 'drought' ? '#534c50' : current.weather === 'rain' ? '#3c4549' : '#45434c';
+    const purple = current.weather === 'drought' ? light.dryFog : current.weather === 'rain' ? light.rainFog : light.fogColour;
     const fogColor = new T.Color(purple); scene.background.lerp(fogColor, 0.025); scene.fog.color.copy(scene.background);
-    scene.fog.density += ((current.weather === 'rain' ? 0.105 : current.weather === 'drought' ? 0.078 : 0.085) - scene.fog.density) * 0.03;
+    scene.fog.density += ((current.weather === 'rain' ? light.rainDensity : current.weather === 'drought' ? light.dryDensity : light.fogDensity) - scene.fog.density) * 0.03;
     const frame=macroFraming(a.scale,zoom,pitch,camera.aspect), ground=groundHeight(a.x,a.z);
     target.set(a.x, ground+frame.targetHeight, a.z);
     desired.set(a.x - Math.cos(yaw) * frame.distance, ground+frame.height, a.z - Math.sin(yaw) * frame.distance);
@@ -93,9 +94,9 @@ export function createExplorationVisual(container, session, onError) {
     if (!cameraReady) { camera.position.copy(desired); cameraReady = true; }
     else camera.position.lerp(desired, 1 - Math.exp(-dt * 9));
     camera.position.y = Math.max(groundHeight(camera.position.x,camera.position.z)+.16, camera.position.y); camera.lookAt(target);
-    const shadowStep=30/shadowSize,sx=Math.round(a.x/shadowStep)*shadowStep,sz=Math.round(a.z/shadowStep)*shadowStep;
-    sunlight.position.set(sx-16,18,sz+10);sunlight.target.position.set(sx,0,sz);
-    sunlight.intensity += ((current.weather === 'rain' ? .9 : 2.15) - sunlight.intensity) * 0.03;
+    const shadowStep=light.shadowWidth/shadowSize,sx=Math.round(a.x/shadowStep)*shadowStep,sz=Math.round(a.z/shadowStep)*shadowStep;
+    sunlight.position.set(sx+light.sun.x,light.sun.y,sz+light.sun.z);sunlight.target.position.set(sx,0,sz);
+    sunlight.intensity += ((current.weather === 'rain' ? light.rainIntensity : light.sunIntensity) - sunlight.intensity) * 0.03;
     rain.visible = w.settings.rain;
     if (rain.visible) {
       for (let i = 0; i < 500; i++) {

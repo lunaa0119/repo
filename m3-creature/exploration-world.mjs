@@ -1,9 +1,9 @@
-import { createWorld, stepWorld, totalWater, bodyScale, shellCoverage } from './ecosystem.mjs?v=20261225-refine8c';
+import { createWorld, stepWorld, totalWater, bodyScale, shellCoverage } from './ecosystem.mjs?v=20261225-canopy9b';
 import { seededRandom } from './simulation.mjs';
-import {StoneGrid} from './shell-layout.mjs?v=20261225-refine8c';
-import {rockRadius} from './stone-shape.mjs?v=20261225-refine8c';
-import {updateDeformation,bodyCanOccupy,nearestSurfacePoint} from './body-deformation.mjs?v=20261225-refine8c';
-import {noise} from './terrain.mjs?v=20261225-refine8c';
+import {StoneGrid} from './shell-layout.mjs?v=20261225-canopy9b';
+import {rockRadius} from './stone-shape.mjs?v=20261225-canopy9b';
+import {updateDeformation,bodyCanOccupy,nearestSurfacePoint} from './body-deformation.mjs?v=20261225-canopy9b';
+import {noise} from './terrain.mjs?v=20261225-canopy9b';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const shortest = a => Math.atan2(Math.sin(a), Math.cos(a));

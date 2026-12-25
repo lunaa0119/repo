@@ -1,6 +1,6 @@
-import * as T from '../m2-species/vendor/three.module.js';
-import {grain} from './terrain.mjs?v=20261225-refine8c';
-import {mergeTreeParts} from './tree-form.mjs?v=20261225-refine8c';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
+import {grain} from './terrain.mjs?v=20261225-canopy9b';
+import {mergeTreeParts} from './tree-form.mjs?v=20261225-canopy9b';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // One shared exposure profile controls the carved concrete and the steel inside.

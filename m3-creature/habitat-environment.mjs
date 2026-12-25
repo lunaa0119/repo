@@ -1,11 +1,12 @@
-import * as T from '../m2-species/vendor/three.module.js';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
+import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261225-canopy9b';
 
 // A linear HDR sky/woodland probe, aligned with the scene's actual sun.
 // Broad studio rectangles would read as chrome on a very thin liquid film.
 export function createHabitatEnvironment(renderer) {
   const width=512,height=256,data=new Uint16Array(width*height*4);
-  const zenith=new T.Color('#a5a9bc'),horizon=new T.Color('#797d8c'),earth=new T.Color('#4a443c');
-  const sun=new T.Vector3(-16,18,10).normalize(),direction=new T.Vector3(),colour=new T.Color();
+  const zenith=new T.Color('#bdc5d8'),horizon=new T.Color('#a6a1af'),earth=new T.Color('#65615a');
+  const sun=new T.Vector3(light.sun.x,light.sun.y,light.sun.z).normalize(),direction=new T.Vector3(),colour=new T.Color();
   for(let y=0;y<height;y++)for(let x=0;x<width;x++) {
     const latitude=(.5-y/(height-1))*Math.PI,longitude=(x/(width-1)-.5)*Math.PI*2;
     direction.set(Math.cos(latitude)*Math.cos(longitude),Math.sin(latitude),Math.cos(latitude)*Math.sin(longitude));

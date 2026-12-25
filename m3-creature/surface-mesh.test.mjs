@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from '../m2-species/vendor/three.module.js';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
 import {indexSurface} from './surface-mesh.mjs';
 import {createRuinSlab} from './ruin-form.mjs';
 import {projectConcreteUV} from './concrete-material.mjs';

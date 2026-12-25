@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { macroFraming, zoomCamera, moistureDirection } from './visual-style.mjs';
 import { createRuinSlab,createRuinPost } from './ruin-form.mjs';
-import * as T from '../m2-species/vendor/three.module.js';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
 
 test('鏡頭隨縮小個體靠近且保持離地，滾輪有上下界', () => {
   const small = macroFraming(.04), normal = macroFraming(1);

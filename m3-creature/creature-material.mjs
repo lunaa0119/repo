@@ -1,4 +1,4 @@
-import * as T from '../m2-species/vendor/three.module.js';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
 
 // 本體和觸手使用同一組紫色、折射與吸收參數，保持透明濕潤的質感。
 export function createCreatureMembrane(maps={}) {

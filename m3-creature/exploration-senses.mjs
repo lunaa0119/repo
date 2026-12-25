@@ -1,4 +1,4 @@
-import {humiditySignals,relativeSignal} from './perception-control.mjs?v=20261225-refine8c';
+import {humiditySignals,relativeSignal} from './perception-control.mjs?v=20261225-canopy9b';
 
 // 玩家介面的感知轉譯；只讀濕度與已發生的接觸／震動，沒有隱藏地圖輪廓。
 export function drawSenses(canvas,session,yaw,reducedMotion=false) {

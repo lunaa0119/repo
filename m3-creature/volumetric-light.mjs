@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261225-canopy9b';
 
 // Low-resolution single scattering, sampled against the actual directional
 // shadow map. Leaves, trunks and ruins all interrupt the same shafts.
@@ -9,7 +10,7 @@ export function createVolumetricLight(renderer) {
     uCameraWorld:{value:new T.Matrix4()},uShadowMatrix:{value:new T.Matrix4()},
     uSunDirection:{value:new T.Vector3()},uSunColor:{value:new T.Color('#f6e5cc')},
     uCameraPosition:{value:new T.Vector3()},uNear:{value:.025},uFar:{value:110},
-    uTime:{value:0},uStrength:{value:.18},uDensity:{value:.045},uSteps:{value:innerWidth<=760?16:24}};
+    uTime:{value:0},uStrength:{value:0},uDensity:{value:.045},uSteps:{value:innerWidth<=760?16:24}};
   const material=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms,
     vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:`varying vec2 vUv;uniform sampler2D tDepth,tShadow;
@@ -45,9 +46,11 @@ export function createVolumetricLight(renderer) {
           scattering+=transmittance*segment*visibility(p);
           transmittance*=1.-segment;
         }
-        float cosine=dot(direction,uSunDirection),g=.42;
-        float phase=.65+.24*(1.-g*g)/pow(1.+g*g-2.*g*cosine,1.5);
-        vec3 radiance=min(vec3(.12),uSunColor*scattering*uStrength*phase);
+        float cosine=dot(direction,uSunDirection),g=.68;
+        float phase=.10+.07*(1.-g*g)/pow(1.+g*g-2.*g*cosine,1.5);
+        // Forward scattering makes visible shafts without a uniform white veil.
+        vec3 radiance=uSunColor*scattering*uStrength*phase;
+        radiance*=min(1.,.32/max(.0001,max(radiance.r,max(radiance.g,radiance.b))));
         gl_FragColor=vec4(radiance,depth/uFar);
       }`});
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -63,7 +66,7 @@ export function createVolumetricLight(renderer) {
       if(map){u.tShadow.value=map.texture;u.uShadowMatrix.value.copy(sunlight.shadow.matrix);
         u.uSunDirection.value.copy(sunlight.position).sub(sunlight.target.position).normalize();
         u.uSunColor.value.copy(sunlight.color).multiplyScalar(sunlight.intensity);}
-      const goal=map?(weather==='rain'?.018:weather==='drought'?.10:.075):0;
+      const goal=map?(weather==='rain'?light.rainShaftStrength:weather==='drought'?light.dryShaftStrength:light.shaftStrength):0;
       u.uStrength.value+=(goal-u.uStrength.value)*.035;u.uDensity.value=fogDensity*.48;
       renderer.setRenderTarget(target);renderer.render(scene,camera);
     },dispose(){target.dispose();quad.geometry.dispose();material.dispose();}};

@@ -1,4 +1,4 @@
-import * as T from '../m2-species/vendor/three.module.js';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
 
 function stemCenter(t, seed) {
   const direction=seed*1.73,lean=(.65+seed*.2)*t*t;
@@ -19,24 +19,27 @@ export function crownSites(seed=0) {
   sites.push({x:top.x,y:13,z:top.z}); return sites;
 }
 
-// Every leaf starts on a woody shoot; no disconnected cloud of identical blades.
+export const CANOPY_LEAF_COUNT=63;
+const sprayCache=new Map();
+// Immutable local sprays are reused across instances and both trunk LODs.
 export function canopySpray(seed=0,cluster=0) {
+  const cacheKey=`${seed}:${cluster}`;if(sprayCache.has(cacheKey))return sprayCache.get(cacheKey);
   const site=crownSites(seed)[cluster],origin=new T.Vector3(site.x,site.y-6.5,site.z);
   const shoots=[],leaves=[];
-  for(let arm=0;arm<4;arm++) {
-    const a=(site.angle??seed*1.7)+(arm-1.5)*.83+Math.sin(seed*7+cluster+arm)*.17;
-    const reach=.85+.35*(.5+.5*Math.sin(seed*3+cluster*2+arm*5));
-    const end=origin.clone().add(new T.Vector3(Math.cos(a)*reach,.10+Math.sin(arm+seed)*.19,Math.sin(a)*reach));
+  for(let arm=0;arm<7;arm++) {
+    const a=(site.angle??seed*1.7)+(arm-3)*.72+Math.sin(seed*7+cluster+arm)*.17;
+    const reach=1.35+.55*(.5+.5*Math.sin(seed*3+cluster*2+arm*5));
+    const end=origin.clone().add(new T.Vector3(Math.cos(a)*reach,.16+Math.sin(arm+seed)*.28,Math.sin(a)*reach));
     const middle=origin.clone().lerp(end,.52);middle.y-=.09;
     const curve=new T.CatmullRomCurve3([origin,middle,end]);shoots.push([origin,middle,end]);
-    for(let j=0;j<6;j++) {
-      const t=.25+j*.135,point=curve.getPointAt(t),side=j%2?1:-1;
+    for(let j=0;j<8;j++) {
+      const t=.21+j*.104,point=curve.getPointAt(t),side=j%2?1:-1;
       leaves.push({point,yaw:Math.PI/2-a+side*(.65+j*.055),pitch:-.16+Math.sin(j*3+seed)*.19,
-        roll:side*(.08+j*.018),size:.30+.17*(1-t)+.06*Math.sin(seed+arm*2+j)**2,arm,j});
+        roll:side*(.08+j*.018),size:.46+.20*(1-t)+.075*Math.sin(seed+arm*2+j)**2,arm,j,t});
     }
-    leaves.push({point:end,yaw:Math.PI/2-a,pitch:-.2,roll:0,size:.36,arm,j:6});
+    leaves.push({point:end,yaw:Math.PI/2-a,pitch:-.2,roll:0,size:.52,arm,j:8,t:1});
   }
-  return {shoots,leaves};
+  const result={shoots,leaves};sprayCache.set(cacheKey,result);return result;
 }
 
 export function taperedBranch(points,baseRadius,tipRadius,segments=22) {
