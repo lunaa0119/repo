@@ -1,8 +1,8 @@
 // 石殻姆的展示規則。mL 是水量帳本，畫面距離、速率與分裂容量不是實測值。
 // 原 simulation.mjs 保留為 10/22 的行為小實驗；本頁從這裡計算新的生命循環。
 import { createWorld as createOriginalWorld, bounds } from './simulation.mjs';
-import {anchorPosition,findShellSlot,slotFits,pushFromBelly} from './shell-layout.mjs?v=20261224-release1';
-import {stoneWeight} from './stone-weight.mjs?v=20261224-release1';
+import {anchorPosition,findShellSlot,findDropSlot,slotFits,pushFromBelly} from './shell-layout.mjs?v=20261225-light4';
+import {handlingTiming,MAX_STONE_ACTIONS} from './stone-weight.mjs?v=20261225-light4';
 export { bounds };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const ACTIVE_WATER_ML = 100;
@@ -237,8 +237,13 @@ function moveAgent(world, a, dt) {
 }
 function handleStones(world, a, distance, dt) {
   const f = { x: Math.cos(a.angle), z: Math.sin(a.angle) }, scale = a.scale;
-  let reaching = world.stones.reduce((n, s) => n + (s.grab?.ownerId === a.id ? 1 : 0), 0);
-  let placing=world.stones.some(s=>s.drop?.ownerId===a.id);
+  let reaching=0,placing=0;
+  const limit=world.stableShell?MAX_STONE_ACTIONS:8;
+  const arm=()=>{
+    const used=new Set(world.stones.flatMap(s=>{const t=s.grab??s.drop;return t?.ownerId===a.id?[t.armSlot??0]:[];}));
+    let i=0;while(used.has(i)) i++;return i;
+  };
+  // 先更新所有動作，再優先安排放下，最後安排抓取，避免新抓取搶走全部觸手。
   for (const stone of world.stones) {
     if (stone.retract?.ownerId===a.id) {stone.retract.age+=dt;if (stone.retract.age>=stone.retract.duration) stone.retract=null;}
     const owner = ownerId(stone);
@@ -250,7 +255,7 @@ function handleStones(world, a, distance, dt) {
         stone.carrier = null; world.released++;
         a.event = '後方觸手放好碎石，解除吸附再收回';
       }
-      if (stone.drop.age >= stone.drop.duration) stone.drop = null;
+      if (stone.drop.age >= stone.drop.duration) stone.drop = null;else placing++;
       continue;
     }
     if (!stone.carrier) {
@@ -262,38 +267,46 @@ function handleStones(world, a, distance, dt) {
           const g = stone.grab;
           stone.carrier = { ownerId: a.id, progress: clamp((0.89 - (g.targetFront ?? 0.89)) / 1.78, 0, 0.98),
             side: g.targetSide ?? g.side,...(g.anchor?{anchor:g.anchor}: {}) };
-          if (g.anchor) stone.retract={ownerId:a.id,age:0,duration:.4,side:g.side,anchorFront:g.anchorFront};
-          stone.grab = null; world.picked++; reaching--;
+          if (g.anchor) stone.retract={ownerId:a.id,age:0,duration:handlingTiming(world,stone).retract,side:g.side,anchorFront:g.anchorFront,armSlot:g.armSlot};
+          stone.grab = null; world.picked++;
           a.event = '接觸後吸附碎石，覆到身上遮蔽日照';
-        }
-        continue;
-      }
-      const dx = stone.x - a.x, dz = stone.z - a.z;
-      const front = (dx * f.x + dz * f.z) / scale, side = (-dx * f.z + dz * f.x) / scale;
-      if (reaching < (world.stableShell?1:8) && !(world.stableShell&&placing) && front > -1.12 && (front / 1.65) ** 2 + (side / 1.15) ** 2 < 1) {
-        const slot=world.stableShell?findShellSlot(world,a,stone):null;
-        if (world.stableShell && !slot) continue;
-        stone.grab = { ownerId: a.id, age: 0, duration: world.liquidBody?stoneWeight(stone).grab:world.stableShell?2.15:1.65, side: clamp(side, -0.52, 0.52),
-          anchorFront: clamp(front * 0.5, -0.45, 0.43),
-          targetFront: clamp(front * 0.45, -0.55, 0.58), targetSide: clamp(side * 0.42, -0.25, 0.25),
-          ...(slot?{anchor:slot,from:{x:stone.x,z:stone.z},contactFraction:.28}: {}) };
-        reaching++; a.event = '觸手探索四周，把接觸到的碎石擺上背面';
+        } else reaching++;
       }
       continue;
     }
     const c = stone.carrier;
     c.progress = Math.min(1, c.progress + distance / (1.78 * scale));
     if (stone.water > 0) absorb(world, a, 5 * dt, stone);
+  }
+  for(const stone of world.stones) {
+    const c=stone.carrier;
+    if(c?.ownerId!==a.id||stone.drop) continue;
     if (c.progress >= 1 || (c.anchor && !slotFits(world,a,stone,c.anchor,false))) {
-      if (world.stableShell && (placing||reaching>0)) continue;
-      const landTime=world.liquidBody?stoneWeight(stone).land:world.stableShell?1.55:1.15;
-      stone.drop = { ownerId: a.id, age: 0, landTime, duration: landTime+(world.stableShell ? .5 : .7), side: c.side,
+      if(world.stableShell&&placing+reaching>=limit) break;
+      const to=world.stableShell?findDropSlot(world,a,stone):{
+        x:a.x-f.x*1.48*scale-f.z*c.side*scale,z:a.z-f.z*1.48*scale+f.x*c.side*scale};
+      if(!to) continue;
+      const timing=handlingTiming(world,stone),landTime=timing.land;
+      stone.drop = { ownerId: a.id, age: 0, landTime, duration: landTime+timing.withdraw, side: c.side,armSlot:arm(),
         from: stonePosition(world, stone),
-        to: { x: a.x - f.x * 1.48 * scale - f.z * c.side * scale,
-          z: a.z - f.z * 1.48 * scale + f.x * c.side * scale },liftThenMove:!!world.stableShell };
+        to,liftThenMove:!!world.stableShell };
       a.event = world.stableShell?'後方觸手抬起碎石，準備放回地面':'身體滑過原地的石頭，後方觸手將它放回';
-      placing=true;
+      placing++;
     }
+  }
+  for(const stone of world.stones) {
+    if(reaching+placing>=limit) break;
+    if(stone.carrier||stone.grab||stone.drop) continue;
+    const dx=stone.x-a.x,dz=stone.z-a.z;
+    const front=(dx*f.x+dz*f.z)/scale,side=(-dx*f.z+dz*f.x)/scale;
+    if(front<=-1.12||(front/1.65)**2+(side/1.15)**2>=1) continue;
+    const slot=world.stableShell?findShellSlot(world,a,stone):null;
+    if(world.stableShell&&!slot) continue;
+    stone.retract=null;
+    stone.grab={ownerId:a.id,age:0,duration:handlingTiming(world,stone).grab,side:clamp(side,-.52,.52),armSlot:arm(),
+      anchorFront:clamp(front*.5,-.45,.43),targetFront:clamp(front*.45,-.55,.58),targetSide:clamp(side*.42,-.25,.25),
+      ...(slot?{anchor:slot,from:{x:stone.x,z:stone.z},contactFraction:.28}:{})};
+    reaching++;a.event='多組觸手探索四周，接觸後把碎石擺上背面';
   }
 }
 function stepDivision(world, a, dt) {

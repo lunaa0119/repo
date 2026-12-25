@@ -1,10 +1,11 @@
 // 只計算畫面的承托與凹陷；不改動行為、水量或石頭的水平座標。
-import { stonePosition, BODY_FOOTPRINT } from './ecosystem.mjs?v=20261224-release1';
-import {rockBounds,rockRadius,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261224-release1';
+import { stonePosition, BODY_FOOTPRINT } from './ecosystem.mjs?v=20261225-light4';
+import {rockBounds,rockRadius,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261225-light4';
 
 export const BODY_PROFILE = Object.freeze({ ...BODY_FOOTPRINT, height: 0.125, floor: 0.008 });
 const ease = t => { const p = Math.max(0, Math.min(1, t)); return p * p * (3 - 2 * p); };
-const dropStarts = new WeakMap();
+const dropStarts = new WeakMap(),grabStarts=new WeakMap();
+const flatGround=()=>0;
 const frames=new WeakMap();
 
 export function bodyMetrics(world,a) {
@@ -13,17 +14,17 @@ export function bodyMetrics(world,a) {
   return {length:BODY_PROFILE.length*a.scale*stretch,width:BODY_PROFILE.width*a.scale/stretch,
     height:BODY_PROFILE.height*a.scale*(1-Math.min(.12,load*.35)),floor:BODY_PROFILE.floor*a.scale};
 }
-function contactFrame(world) {
+function contactFrame(world,groundAt) {
   let frame=frames.get(world);
-  if (frame && frame.time===world.time && frame.revision===world.shellRevision) return frame;
-  frame={time:world.time,revision:world.shellRevision,agents:new Map()};
+  if (frame && frame.time===world.time && frame.revision===world.shellRevision && frame.groundAt===groundAt) return frame;
+  frame={time:world.time,revision:world.shellRevision,groundAt,agents:new Map()};
   for (const a of world.agents) frame.agents.set(a.id,{metrics:bodyMetrics(world,a),loads:[],groundStones:[]});
   for (const s of world.stones) {
     const owner=s.drop?.ownerId??s.grab?.ownerId??s.carrier?.ownerId,entry=frame.agents.get(owner);
     if (entry) {const a=world.agents.find(a=>a.id===owner);entry.loads.push(shellLoad(s,a,stonePosition(world,s)));}
     else if (world.liquidBody && !s.carrier && !s.grab && !s.drop) {
       const p=world.physicalPoses?.get(s.id)??s,radius=rockRadius(s);
-      if (p.y!==undefined && p.y+rockBounds(s).bottom>.08) continue;
+      if (p.y!==undefined && p.y+rockBounds(s).bottom-groundAt(p.x,p.z)>.08) continue;
       for (const a of world.agents) if (Math.hypot(p.x-a.x,p.z-a.z)<.95*a.scale+radius*1.5) {
         frame.agents.get(a.id).groundStones.push({x:p.x,z:p.z,radius});
       }
@@ -31,15 +32,15 @@ function contactFrame(world) {
   }
   frames.set(world,frame);return frame;
 }
-export function membraneHeight(world,a,x,z,groundAt=()=>0) {
-  const entry=contactFrame(world).agents.get(a.id),m=entry.metrics,c=Math.cos(a.angle),s=Math.sin(a.angle);
+export function membraneHeight(world,a,x,z,groundAt=flatGround) {
+  const entry=contactFrame(world,groundAt).agents.get(a.id),m=entry.metrics,c=Math.cos(a.angle),s=Math.sin(a.angle);
   const nx=((x-a.x)*c+(z-a.z)*s)/m.length,nz=(-(x-a.x)*s+(z-a.z)*c)/m.width;
   const angle=Math.atan2(nz,nx),ripple=1+.047*Math.sin(angle*5)+.022*Math.sin(angle*9+.4);
   const r2=(nx*nx+nz*nz)/(ripple*ripple);
-  if (r2>=1) return groundAt(a.x,a.z);
+  if (r2>=1) return groundAt(x,z);
   let dent=0;
   for (const load of entry.loads) dent=Math.max(dent,load.depth*Math.exp(-((x-load.x)**2+(z-load.z)**2)/(load.radius*load.radius)));
-  const ground=groundAt(a.x,a.z);
+  const ground=groundAt(x,z);
   let height=ground+m.floor+Math.max(0,m.height*Math.sqrt(1-r2)-dent);
   for (const stone of entry.groundStones) {
     const ratio=Math.hypot(x-stone.x,z-stone.z)/stone.radius;
@@ -50,10 +51,21 @@ export function membraneHeight(world,a,x,z,groundAt=()=>0) {
   }
   return height;
 }
-export function stableStoneTarget(world,stone,groundAt=()=>0) {
-  const p=stonePosition(world,stone),bounds=rockBounds(stone),rest=groundAt(p.x,p.z)-bounds.bottom;
+export function groundStoneTarget(stone,groundAt=flatGround,p=stone) {
+  const e=Math.max(.025,stone.size*.4),dx=(groundAt(p.x+e,p.z)-groundAt(p.x-e,p.z))/(2*e);
+  const dz=(groundAt(p.x,p.z+e)-groundAt(p.x,p.z-e))/(2*e),l=Math.hypot(dx,1,dz);
+  const normal={x:-dx/l,y:1/l,z:-dz/l},rotation=rockRotation(stone,normal),bounds=rockBounds(stone);
+  let y=-Infinity,contact={x:p.x,y:groundAt(p.x,p.z),z:p.z};
+  for(const v of rotatedRockSamples(stone,rotation)) {
+    const h=groundAt(p.x+v.x,p.z+v.z);
+    if(h-v.y>y) {y=h-v.y;contact={x:p.x+v.x,y:h,z:p.z+v.z};}
+  }
+  return {x:p.x,y,z:p.z,rotation,normal,contact,halfHeight:(bounds.top-bounds.bottom)/2};
+}
+export function stableStoneTarget(world,stone,groundAt=flatGround) {
+  const p=stonePosition(world,stone),bounds=rockBounds(stone),restPose=groundStoneTarget(stone,groundAt,p),rest=restPose.y;
   const owner=stone.drop?.ownerId??stone.grab?.ownerId??stone.carrier?.ownerId,a=world.agents.find(a=>a.id===owner);
-  let rotation=rockRotation(stone),y=rest,contact={x:p.x,y:groundAt(p.x,p.z),z:p.z},normal={x:0,y:1,z:0};
+  let {rotation,contact,normal}=restPose,y=rest;
   if (a && (stone.carrier || stone.grab)) {
     const h=membraneHeight(world,a,p.x,p.z,groundAt),e=.008;
     normal={x:-(membraneHeight(world,a,p.x+e,p.z,groundAt)-membraneHeight(world,a,p.x-e,p.z,groundAt))/(2*e),y:1,
@@ -67,25 +79,27 @@ export function stableStoneTarget(world,stone,groundAt=()=>0) {
     y=Math.max(rest,y);
     if (stone.grab) {
       const g=stone.grab,t=g.age/g.duration,from=g.from??stone;
-      const ground=groundAt(from.x,from.z)-bounds.bottom,high=Math.max(y,groundAt(a.x,a.z)+.38*a.scale-bounds.bottom);
-      if (t<.28) {y=ground;rotation=rockRotation(stone);}
-      else if (t<.42) {y=ground+(high-ground)*ease((t-.28)/.14);rotation=rockRotation(stone);}
+      if(!grabStarts.has(g)) grabStarts.set(g,groundStoneTarget(stone,groundAt,from));
+      const begin=grabStarts.get(g),ground=begin.y,high=Math.max(y,groundAt(a.x,a.z)+.38*a.scale-bounds.bottom)+(g.armSlot??0)*.22;
+      if (t<.28) {y=ground;rotation=begin.rotation;}
+      else if (t<.42) {y=ground+(high-ground)*ease((t-.28)/.14);rotation=begin.rotation;}
       else if (t<.74) y=high;
       else if (t<.9) y=high+(y-high)*ease((t-.74)/.16);
-      if (t>=.42 && t<.74) rotation=rockRotation(stone).slerp(rotation,ease((t-.42)/.32));
+      if (t>=.42 && t<.74) rotation=begin.rotation.clone().slerp(rotation,ease((t-.42)/.32));
     }
   }
   if (stone.drop) {
     const d=stone.drop,t=Math.min(1,d.age/d.landTime);
     if (!dropStarts.has(d)) {
       const held={...stone,drop:null};const start=stableStoneTarget(world,held,groundAt);
-      dropStarts.set(d,{y:start.y,rotation:start.rotation,high:Math.max(start.y,groundAt(a?.x??p.x,a?.z??p.z)+.42*(a?.scale??1)-bounds.bottom)});
+      dropStarts.set(d,{y:start.y,rotation:start.rotation,floor:groundStoneTarget(stone,groundAt,d.to),
+        high:Math.max(start.y,groundAt(a?.x??p.x,a?.z??p.z)+.42*(a?.scale??1)-bounds.bottom)+(d.armSlot??0)*.22});
     }
-    const start=dropStarts.get(d),floor=groundAt(d.to.x,d.to.z)-bounds.bottom;
+    const start=dropStarts.get(d),floor=start.floor.y;
     if (t<.22) y=start.y+(start.high-start.y)*ease(t/.22);
     else if (t<.76) y=start.high;
     else y=start.high+(floor-start.high)*ease((t-.76)/.24);
-    rotation=t<.76?start.rotation:start.rotation.clone().slerp(rockRotation(stone),ease((t-.76)/.24));
+    rotation=t<.76?start.rotation:start.rotation.clone().slerp(start.floor.rotation,ease((t-.76)/.24));
     contact={x:p.x,y:groundAt(p.x,p.z),z:p.z};
   }
   return {x:p.x,y,z:p.z,rotation,normal,contact,halfHeight:(bounds.top-bounds.bottom)/2};

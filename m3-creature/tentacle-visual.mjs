@@ -1,15 +1,15 @@
 import * as T from 'three';
-import {tentaclePaths,quadraticPoint} from './tentacle-motion.mjs?v=20261224-release1';
-import {groundHeight} from './surface-detail.mjs?v=20261224-release1';
+import {tentaclePaths,quadraticPoint} from './tentacle-motion.mjs?v=20261225-light4';
+import {groundHeight} from './surface-detail.mjs?v=20261225-light4';
+import {createCreatureMembrane} from './creature-material.mjs?v=20261225-light4';
 
 export function createTentacleRenderer(scene,contact) {
   const segments=14,geometry=new T.CylinderGeometry(1,1,1,8,1,true);
-  const material=new T.MeshPhysicalMaterial({color:'#d8c9dc',roughness:.22,transmission:.7,
-    thickness:.015,ior:1.34,clearcoat:.75,clearcoatRoughness:.18});
+  const material=createCreatureMembrane();
   let capacity=64,mesh;
   function allocate() {
     mesh=new T.InstancedMesh(geometry,material,capacity*segments);
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=true;scene.add(mesh);
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;scene.add(mesh);
   }
   allocate();
   const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),delta=new T.Vector3();

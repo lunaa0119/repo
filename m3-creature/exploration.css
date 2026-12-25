@@ -5,3 +5,45 @@
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.vignette{box-shadow:inset 0 0 8vw #11192166}}
 .sense-legend{position:absolute;top:14rem;left:2.4rem;display:grid;gap:.65rem;font-size:.8rem;letter-spacing:.06em;pointer-events:none;max-width:230px;text-shadow:0 1px 9px #050b11}.sense-legend .wet-key{color:#8ecda8}.sense-legend .wave-key{color:#c5a6df}.sense-legend .touch-key{color:#e5bd8b}.sense-legend small{color:#8b9ca2;font-size:.73rem;line-height:1.8;margin-top:.4rem}@media(max-width:760px){.sense-legend{top:11rem;left:1.2rem;gap:.45rem;max-width:140px;font-size:.7rem}.sense-legend small{font-size:.65rem}.keys{max-width:45vw}}
 .toolbar>a{display:inline-flex;align-items:center;font-size:.875rem;background:#1b242366;backdrop-filter:blur(12px);border:1px solid #c5d4c43b;border-radius:3px;padding:.7rem 1rem;text-decoration:none;color:var(--text)}.welcome-inner>a+a{margin-left:1.2rem}@media(max-width:760px){.toolbar{max-width:66vw;justify-content:flex-end;flex-wrap:wrap}.toolbar>a{padding:.6rem;font-size:.8rem}}
+
+/* 微距觀察介面：以畫面為主，資訊集中在邊緣。 */
+:root{--text:#ecebdd;--muted:#b7c2b3;--water:#bed9bf}
+.vignette{box-shadow:inset 0 0 12vw 1vw #0a111528}
+.heading{top:1.7rem;left:2rem}.heading>span{font-size:.7rem;letter-spacing:.3em;opacity:.7}
+h1{font-size:1.7rem;letter-spacing:.22em}h1 small{font-size:.7rem;letter-spacing:.3em;margin-top:.4rem}
+.view-caption{left:2rem;top:9.1rem;font-size:.73rem;letter-spacing:.12em;opacity:.75}
+.toolbar{top:1.5rem;right:1.8rem;gap:.4rem;max-width:64vw;flex-wrap:wrap;justify-content:flex-end}
+.toolbar button,.toolbar>a{font-size:.75rem;padding:.55rem .75rem;background:#14222065;border-color:#d3dfca29;border-radius:2px}
+.body-status{bottom:1.4rem;right:2rem;width:255px;padding:1rem 1.1rem .3rem;background:linear-gradient(120deg,#14211dcc,#14211d28);border:1px solid #c6d6c01a;border-radius:2px;backdrop-filter:blur(6px)}
+.water-label{font-size:.75rem}.water-label strong{font-size:1.3rem}.water-track{margin:.75rem 0;height:2px}
+.body-status p{font-size:.78rem;min-height:3.5em;transition:color .25s}
+#condition[data-event=drink]{color:#d0ecc5}#condition[data-event=touch]{color:#efd4aa}#condition[data-event=wave]{color:#d4bfe6}
+.weather{left:2rem;bottom:3.4rem;font-size:.8rem;letter-spacing:.16em;color:#d0d3c5}
+.keys{left:2rem;bottom:1.5rem;font-size:.72rem;letter-spacing:.025em}.keys span{margin:0 .35rem}
+.sense-legend{top:auto;bottom:5.4rem;left:2rem;gap:.4rem;font-size:.72rem;max-width:230px}
+.sense-legend small{font-size:.68rem;color:#8eaaa5}
+.sense-readout{position:fixed;left:50%;top:76%;transform:translateX(-50%);color:#c0d9c7;font-size:.83rem;letter-spacing:.15em;text-align:center;pointer-events:none;white-space:nowrap;text-shadow:0 1px 14px #030a0b}
+.veil{background:linear-gradient(100deg,#101a18ed,#15241dbd 55%,#18232666);backdrop-filter:blur(9px)}
+.welcome-inner h2{font-size:clamp(2rem,4vw,3.2rem);letter-spacing:.18em}.welcome-inner>p{font-size:.95rem}
+.welcome-inner .help{font-size:.8rem;line-height:2;color:#b4c4b2}.welcome-inner>a{font-size:.8rem}
+.lens-control{margin:1.5rem auto .5rem;width:min(280px,100%);display:grid;gap:.65rem}
+.lens-control label{display:flex;justify-content:space-between;color:#c2cdb9;font-size:.78rem}.lens-control label span{color:#889d8d;font-size:.7rem}
+.lens-control input{width:100%;accent-color:#c0d4b5;cursor:pointer}.lens-control button{padding:.4rem;border:0;font-size:.75rem;color:#b4c4ae;background:transparent}
+[data-hud=quiet] .heading,[data-hud=quiet] .view-caption,[data-hud=quiet] .weather,[data-hud=quiet] .keys,[data-hud=quiet] .sense-legend,[data-hud=quiet] .sense-readout{visibility:hidden}
+[data-hud=quiet] .body-status{visibility:hidden}
+[data-hud=quiet][data-phase=dormant] .body-status{visibility:visible}
+[data-hud=quiet] .toolbar>:not(#interface):not(#pause){display:none}
+@media(max-width:1100px){.keys{max-width:52vw;line-height:1.9}.toolbar{max-width:66vw}}
+@media(max-width:760px){
+  .heading{top:1rem;left:1.1rem}h1{font-size:1.4rem}.heading>span{font-size:.6rem}.heading small{font-size:.65rem}
+  .view-caption{left:1.1rem;top:7.4rem;font-size:.65rem;max-width:30vw;line-height:1.8}
+  .toolbar{right:.75rem;top:.75rem;max-width:64vw;gap:.3rem}.toolbar button,.toolbar>a{font-size:.68rem;padding:.55rem .6rem}
+  .body-status{right:.8rem;bottom:.8rem;width:min(205px,45vw);padding:.7rem .8rem .2rem}.body-status p{font-size:.7rem;line-height:1.7;min-height:3.4em}
+  .water-label{font-size:.67rem}.water-label strong{font-size:1.15rem}
+  .weather{bottom:10.8rem;left:1rem;font-size:.7rem;max-width:42vw}
+  .sense-legend{top:auto;bottom:13rem;left:1rem;max-width:38vw;font-size:.65rem}.sense-legend small{font-size:.6rem}
+  .sense-readout{top:71%;font-size:.74rem;letter-spacing:.1em}
+  .touch-pad{grid-template:repeat(2,44px)/repeat(3,44px);gap:5px}.touch-pad button{font-size:.75rem;background:#132a24b3;border-color:#b8d2bb36}
+}
+@media(max-height:520px){.heading{top:.8rem}h1{font-size:1.25rem}.heading>span{display:none}.view-caption{top:5.3rem}.sense-legend{bottom:3.5rem;max-width:200px;gap:.2rem}.sense-legend small{display:none}.body-status{bottom:.7rem}.weather{bottom:3rem}.sense-readout{top:78%}.lens-control{margin:1rem auto}.veil{padding:1rem}.welcome-inner h2{font-size:1.7rem;margin:.7rem 0}.welcome-inner .help{margin:1rem 0}}
+@media(prefers-reduced-motion:reduce){.body-status p{transition:none}}

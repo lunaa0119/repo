@@ -1,4 +1,11 @@
 // 展示用重量分級，並非量測的密度或公斤數。
+export const MAX_STONE_ACTIONS=3;
+export function handlingTiming(world,stone) {
+  const weight=stoneWeight(stone);
+  return {grab:(world.liquidBody?weight.grab:world.stableShell?2.15:1.65)*.75,
+    land:(world.liquidBody?weight.land:world.stableShell?1.55:1.15)*.75,
+    retract:.3,withdraw:world.stableShell ? .375 : .525};
+}
 export function stoneWeight(stone) {
   if (stone.size<.115) return {kind:'small',density:25,friction:1,restitution:.025,linear:2.5,angular:4,
     speed:1.4,rise:.9,spin:5,hands:1,grab:2.3,land:1.6};

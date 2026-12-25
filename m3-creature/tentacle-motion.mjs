@@ -1,5 +1,5 @@
-import {stoneWeight} from './stone-weight.mjs?v=20261224-release1';
-import {membraneHeight} from './specimen-contact.mjs?v=20261224-release1';
+import {stoneWeight} from './stone-weight.mjs?v=20261225-light4';
+import {membraneHeight} from './specimen-contact.mjs?v=20261225-light4';
 
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>{const p=clamp(t);return p*p*(3-2*p);};
@@ -37,7 +37,9 @@ export function tentaclePaths(world,contact,groundAt=()=>0) {
       const target=contact(world,stone),hands=weight.hands;
       for (let hand=0;hand<hands;hand++) {
         const spread=hands===1?0:(hand/(hands-1)-.5);
-        const start=root(a,(rear?-.46:state.anchorFront??.43)+spread*.16,Math.sign(state.side||1)*(.28+spread*.24));
+        const offset=[-.12,0,.12,-.06,.06,.18][(state.armSlot??1)%6];
+        const start=root(a,(rear?-.46:state.anchorFront??.43)+spread*.14+offset*.4,
+          Math.sign(state.side||1)*(.24+spread*.12)+offset*.35);
         const goal={x:target.x-Math.sin(a.angle)*spread*stone.size*.65,
           y:target.y,z:target.z+Math.cos(a.angle)*spread*stone.size*.65};
         const t=ease(reach),end={x:start.x+(goal.x-start.x)*t,y:start.y+(goal.y-start.y)*t,z:start.z+(goal.z-start.z)*t};
