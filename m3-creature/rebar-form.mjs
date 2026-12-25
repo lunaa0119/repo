@@ -1,6 +1,6 @@
 import * as T from '../m2-species/vendor/three.module.js';
-import {grain} from './terrain.mjs?v=20261225-bark7c';
-import {mergeTreeParts} from './tree-form.mjs?v=20261225-bark7c';
+import {grain} from './terrain.mjs?v=20261225-refine8c';
+import {mergeTreeParts} from './tree-form.mjs?v=20261225-refine8c';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // One shared exposure profile controls the carved concrete and the steel inside.
@@ -45,7 +45,13 @@ export function ribbedRebar(points,radius=.014,{pitch=.065}={}) {
 export function createRebarCage(p,seed=0) {
   const q=exposureProfile(p,seed),parts=[],radius=.012+grain(seed,8,93)*.003;
   const normal=q.face-q.depth*.17;
-  const point=(u,v,n)=>q.top?new T.Vector3(u,n,v):new T.Vector3(u,v,n);
+  const point=(u,v,n)=>{
+    const mask=exposureMask(q,u,v),warp=Math.max(0,mask);
+    const x=u+Math.sin(v*2.1+seed)*.009*warp;
+    const y=v+Math.sin(u*1.7-seed)*.006*warp;
+    const depth=n+Math.sin(u*1.6+v*2.4+seed)*.007*warp;
+    return q.top?new T.Vector3(x,depth,y):new T.Vector3(x,y,depth);
+  };
   let bars=0,ties=0;
   function line(axis,fixed) {
     const span=axis===0?q.rx:q.ry,center=axis===0?q.cx:q.cy;let run=[];
@@ -61,8 +67,8 @@ export function createRebarCage(p,seed=0) {
     }flush();
   }
   const columns=[],rows=[];
-  for(let u=Math.ceil((q.cx-q.rx*1.1)/q.pitch)*q.pitch;u<=q.cx+q.rx*1.1;u+=q.pitch){columns.push(u);line(1,u);}
-  for(let v=Math.ceil((q.cy-q.ry*1.1)/q.pitch)*q.pitch;v<=q.cy+q.ry*1.1;v+=q.pitch){rows.push(v);line(0,v);}
+  for(let u=Math.ceil((q.cx-q.rx*1.1)/q.pitch)*q.pitch;u<=q.cx+q.rx*1.1;u+=q.pitch){const at=u+(grain(seed,Math.round(u*100),117)-.5)*.018;columns.push(at);line(1,at);}
+  for(let v=Math.ceil((q.cy-q.ry*1.1)/q.pitch)*q.pitch;v<=q.cy+q.ry*1.1;v+=q.pitch){const at=v+(grain(seed,Math.round(v*100),119)-.5)*.016;rows.push(at);line(0,at);}
   for(const u of columns)for(const v of rows) {
     if(ties>=8||exposureMask(q,u,v)<.65)continue;
     const wire=[];
@@ -74,5 +80,14 @@ export function createRebarCage(p,seed=0) {
     parts.push(ribbedRebar([point(u+radius*2,v,normal),point(u+.035,v+.018,normal+.03),point(u+.06,v+.04,normal+.015)],.0025,{pitch:.08}));
   }
   if(!parts.length) return new T.BufferGeometry();
-  const geometry=mergeTreeParts(parts);geometry.userData={bars,ties,profile:q};return geometry;
+  const geometry=mergeTreeParts(parts),position=geometry.attributes.position,colours=new Float32Array(position.count*3);
+  const rust=new T.Color(),steel=new T.Color(.46,.48,.47);
+  for(let i=0;i<position.count;i++) {
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+    const crust=.5+.25*Math.sin(x*13+y*7+seed)+.25*Math.cos(z*21-y*8+seed*.7);
+    const bare=Math.max(0,(crust-.69)/.31);
+    rust.setRGB(.43+crust*.32,.35+crust*.15,.28+crust*.10).lerp(steel,bare*.8);
+    colours.set([rust.r,rust.g,rust.b],i*3);
+  }
+  geometry.setAttribute('color',new T.BufferAttribute(colours,3));geometry.userData={bars,ties,profile:q};return geometry;
 }

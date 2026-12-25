@@ -1,11 +1,11 @@
 import * as T from 'three';
-import { createSurfaceMaps, grain, relief, groundHeight,groundMeshData, softContactTexture } from './surface-detail.mjs?v=20261225-bark7c';
-import { stoneRenderPose, shellSupport } from './specimen-contact.mjs?v=20261225-bark7c';
-import { underBody } from './ecosystem.mjs?v=20261225-bark7c';
-import { createGrass } from './grass-visual.mjs?v=20261225-bark7c';
-import {rockGeometry,rockBounds,rockRotation} from './stone-shape.mjs?v=20261225-bark7c';
-import {groundStoneTarget} from './specimen-contact.mjs?v=20261225-bark7c';
-import {createGroundGravel} from './ground-gravel.mjs?v=20261225-bark7c';
+import { createSurfaceMaps, grain, relief, groundHeight,groundMeshData, softContactTexture } from './surface-detail.mjs?v=20261225-refine8c';
+import { stoneRenderPose, shellSupport } from './specimen-contact.mjs?v=20261225-refine8c';
+import { underBody } from './ecosystem.mjs?v=20261225-refine8c';
+import { createGrass } from './grass-visual.mjs?v=20261225-refine8c';
+import {rockGeometry,rockBounds,rockRotation,rockScale} from './stone-shape.mjs?v=20261225-refine8c';
+import {groundStoneTarget} from './specimen-contact.mjs?v=20261225-refine8c';
+import {createGroundGravel} from './ground-gravel.mjs?v=20261225-refine8c';
 
 export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld) {
   const edge = initialWorld.habitat?.bounds ?? { x: 10.2, z: 7.2 };
@@ -13,7 +13,7 @@ export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld)
   const renderEdge=initialWorld.habitat?.practice?{x:edge.x+18,z:edge.z+18}:edge;
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const soilMaps = createSurfaceMaps('soil', anisotropy);
-  const soilMaterial = new T.MeshPhysicalMaterial({ ...soilMaps, roughness: 0.96,
+  const soilMaterial = new T.MeshPhysicalMaterial({ ...soilMaps, roughness: 0.96,vertexColors:true,
     bumpScale: detailed ? 0.008 : 0.014, metalness: 0, clearcoat: 0.1, clearcoatRoughness: 0.35 });
   const wet = { value: 0 }, wetSources = { value: Array.from({ length: 16 }, () => new T.Vector4(0, 0, 1, 0)) };
   soilMaterial.onBeforeCompile = shader => {
@@ -46,6 +46,24 @@ export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld)
   geometry.setAttribute('position',new T.BufferAttribute(data.positions,3));
   geometry.setAttribute('uv',new T.BufferAttribute(data.uv,2));geometry.setIndex(new T.BufferAttribute(data.indices,1));
   geometry.computeVertexNormals();
+  const soilColours=new Float32Array(data.positions.length),soilColour=new T.Color();
+  const forest=initialWorld.habitat?.trees??[],ruins=initialWorld.habitat?.fragments??[];
+  for(let i=0;i<data.positions.length/3;i++) {
+    const x=data.positions[i*3],y=data.positions[i*3+1],z=data.positions[i*3+2];
+    const sediment=.5+.5*Math.sin(x*1.7+z*.82+relief(x*.43,z*.43,404)*5);
+    let roots=0,dust=0;
+    for(const t of forest)roots=Math.max(roots,Math.exp(-((x-t.x)**2+(z-t.z)**2)/(t.radius+1.1)**2));
+    for(const p of ruins){
+      if(p.bottom)continue;const dx=x-p.x,dz=z-p.z,c=Math.cos(p.angle),s=Math.sin(p.angle);
+      const edge=Math.max(Math.abs(dx*c+dz*s)-p.w*.5,Math.abs(-dx*s+dz*c)-p.d*.5);
+      if(edge>0)dust=Math.max(dust,Math.exp(-edge*edge*9));
+    }
+    const drainage=(1-geometry.attributes.normal.getY(i))*.8+Math.max(0,.03-y)*.7;
+    soilColour.setRGB(.91-roots*.10-drainage,.90-roots*.055-drainage,.84-roots*.09-drainage);
+    soilColour.lerp(new T.Color(.95,.91,.81),dust*.19).multiplyScalar(.96+sediment*.06);
+    soilColours.set([soilColour.r,soilColour.g,soilColour.b],i*3);
+  }
+  geometry.setAttribute('color',new T.BufferAttribute(soilColours,3));
   const soil = new T.Mesh(geometry, soilMaterial); soil.receiveShadow = true; scene.add(soil);
   const base = new T.Mesh(new T.BoxGeometry(renderEdge.x * 2, 0.42, renderEdge.z * 2),
     new T.MeshStandardMaterial({ color: '#3d352b', roughness: 1 }));
@@ -74,7 +92,7 @@ export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld)
   const rockMaps = createSurfaceMaps('stone', anisotropy);
   const groundGravel=createGroundGravel(scene,rockMaps,renderEdge);
   const stoneMaterial = new T.MeshPhysicalMaterial({ ...rockMaps, color: '#ffffff',
-    roughness: 0.83, bumpScale: 0.018, clearcoat: 0.12, clearcoatRoughness: 0.34, envMapIntensity: 0.8 });
+    roughness: 0.91, bumpScale: 0.004, clearcoat: 0.03, clearcoatRoughness: 0.34, envMapIntensity: 0.6 });
   const rocks = Array.from({ length: 3 }, (_, variant) => {
     const geo = rockGeometry(variant);
     const mesh = new T.InstancedMesh(geo, stoneMaterial, Math.ceil((stoneCount - variant) / 3));
@@ -98,7 +116,7 @@ export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld)
         const rest=groundStoneTarget(stone,groundHeight);groundCache[at+2]=rest.y;restRotations[stone.id]=rest.rotation;
       } else groundCache[at+2]=groundHeight(stone.x,stone.z);
     }
-    const halfHeight = stone.size * 0.31;
+    const bounds=rockBounds(stone),halfHeight=(bounds.top-bounds.bottom)*.5;
     if (world.stableShell) return {x:stone.x,z:stone.z,y:groundCache[at+2],halfHeight,
       rotation:restRotations[stone.id]??(restRotations[stone.id]=rockRotation(stone))};
     return { x: stone.x, z: stone.z, y: groundCache[at + 2] + halfHeight * 0.79, halfHeight };
@@ -139,8 +157,8 @@ export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld)
         if (s) uniform.set(s.x, s.z, s.radius, s.strength);
         else uniform.set(0, 0, 1, 0);
       });
-      stoneMaterial.roughness += ((world.settings.rain ? 0.51 : 0.83) - stoneMaterial.roughness) * 0.025;
-      stoneMaterial.clearcoat += ((world.settings.rain ? 0.36 : 0.12) - stoneMaterial.clearcoat) * 0.025;
+      stoneMaterial.roughness += ((world.settings.rain ? 0.60 : 0.91) - stoneMaterial.roughness) * 0.025;
+      stoneMaterial.clearcoat += ((world.settings.rain ? 0.16 : 0.03) - stoneMaterial.clearcoat) * 0.025;
       const reset = priorStones !== world.stones; priorStones = world.stones;
       const matrixDirty = [false, false, false], colourDirty = [false, false, false];
       let contactCount = 0;
@@ -164,7 +182,7 @@ export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld)
             dummy.quaternion.set(p.rotation.x,p.rotation.y,p.rotation.z,p.rotation.w);
             rotations.set([p.rotation.x,p.rotation.y,p.rotation.z,p.rotation.w],at);
           }
-          dummy.scale.set(s.size * (0.87 + grain(s.id, 8) * 0.21), s.size * 0.31, s.size * s.shape * 0.86);
+          const scale=rockScale(s);dummy.scale.set(scale.x,scale.y,scale.z);
           dummy.updateMatrix(); rocks[variant].setMatrixAt(index, dummy.matrix);
           poses[at] = p.x; poses[at + 1] = p.y; poses[at + 2] = p.z; matrixDirty[variant] = true;
         }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createTreeStem,createTreeRoot,crownSites} from './tree-form.mjs';
+import {createTreeStem,createTreeRoot,crownSites,canopySpray} from './tree-form.mjs';
+import * as T from '../m2-species/vendor/three.module.js';
 
 test('分叉樹形有完整且有限的頂點、法線與UV，近地輪廓留在既有碰撞半徑內',()=>{
   for (let seed=0;seed<6;seed++) {
@@ -27,4 +28,15 @@ test('根部末端逐漸收細並埋入地面，不以等粗管線懸在土上',
   const span=indices=>Math.max(...indices.map(i=>p.getZ(i)))-Math.min(...indices.map(i=>p.getZ(i)));
   assert.ok(span(Array.from({length:11},(_,i)=>p.count-11+i))<span(Array.from({length:11},(_,i)=>i))*.15);
   g.dispose();
+});
+
+test('葉片起點實際位於細枝曲線，六種樹形均無漂浮葉叢',()=>{
+  for(let seed=0;seed<6;seed++)for(let cluster=0;cluster<6;cluster++){
+    const spray=canopySpray(seed,cluster);assert.equal(spray.leaves.length,28);
+    for(const leaf of spray.leaves){
+      const curve=new T.CatmullRomCurve3(spray.shoots[leaf.arm]),t=leaf.j===6?1:.25+leaf.j*.135;
+      assert.ok(curve.getPointAt(t).distanceTo(leaf.point)<1e-9);
+      assert.ok(leaf.size>0&&leaf.size<.6);assert.ok([leaf.yaw,leaf.pitch,leaf.roll].every(Number.isFinite));
+    }
+  }
 });

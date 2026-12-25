@@ -1,7 +1,7 @@
 // 只計算畫面的承托與凹陷；不改動行為、水量或石頭的水平座標。
-import { stonePosition, BODY_FOOTPRINT } from './ecosystem.mjs?v=20261225-bark7c';
-import {rockBounds,rockRadius,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261225-bark7c';
-import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261225-bark7c';
+import { stonePosition, BODY_FOOTPRINT } from './ecosystem.mjs?v=20261225-refine8c';
+import {rockBounds,rockRadius,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261225-refine8c';
+import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261225-refine8c';
 
 export const BODY_PROFILE = Object.freeze({ ...BODY_FOOTPRINT, height: 0.125, floor: 0.008 });
 const ease = t => { const p = Math.max(0, Math.min(1, t)); return p * p * (3 - 2 * p); };
@@ -147,7 +147,7 @@ export function shellSupport(world, stone, p, groundAt = () => 0) {
 
 export function stoneRenderPose(world, stone, groundAt = () => 0) {
   if (world.stableShell) return world.physicalPoses?.get(stone.id)??stableStoneTarget(world,stone,groundAt);
-  const p = stonePosition(world, stone), halfHeight = stone.size * 0.31;
+  const p = stonePosition(world, stone), bounds=rockBounds(stone),halfHeight=(bounds.top-bounds.bottom)*.5;
   const floor = groundAt(p.x, p.z), rest = floor + halfHeight * 0.79;
   let y = rest;
   if (stone.drop) {

@@ -1,12 +1,12 @@
 import * as T from 'three';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-bark7c';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-bark7c';
-import { groundHeight, grain } from './surface-detail.mjs?v=20261225-bark7c';
-import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-bark7c';
-import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-bark7c';
-import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-bark7c';
-import {macroFraming} from './visual-style.mjs?v=20261225-bark7c';
-import {createMacroOptics} from './macro-optics.mjs?v=20261225-bark7c';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-refine8c';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-refine8c';
+import { groundHeight, grain } from './surface-detail.mjs?v=20261225-refine8c';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-refine8c';
+import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-refine8c';
+import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-refine8c';
+import {macroFraming} from './visual-style.mjs?v=20261225-refine8c';
+import {createMacroOptics} from './macro-optics.mjs?v=20261225-refine8c';
 
 export function createExplorationVisual(container, session, onError) {
   const scene = new T.Scene();
@@ -15,23 +15,23 @@ export function createExplorationVisual(container, session, onError) {
   const pixelRatio = () => Math.min(devicePixelRatio || 1, innerWidth <= 760 ? 1.75 : 2);
   renderer.setPixelRatio(pixelRatio());
   renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMappingExposure = .92;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.debug.onShaderError = (gl, program, vertex, fragment) => onError(gl.getShaderInfoLog(fragment) || gl.getShaderInfoLog(vertex));
   container.append(renderer.domElement);
   const camera = new T.PerspectiveCamera(43, 1, 0.025, 110);
   const optics = createMacroOptics(renderer);
-  scene.add(new T.HemisphereLight('#dce0e8', '#34372e', 0.82));
-  const sunlight = new T.DirectionalLight('#f6e5cc', 2.55);
+  scene.add(new T.HemisphereLight('#ccd0e1', '#34352e', 0.60));
+  const sunlight = new T.DirectionalLight('#f6e5cc', 2.15);
   sunlight.position.set(-16, 18, 10); sunlight.castShadow = true;
   const shadowSize = innerWidth > 760 && renderer.capabilities.maxTextureSize >= 4096 ? 4096 : 2048;
   sunlight.shadow.mapSize.set(shadowSize, shadowSize); sunlight.shadow.camera.left = sunlight.shadow.camera.bottom = -15;
   sunlight.shadow.camera.right = sunlight.shadow.camera.top = 15;
   sunlight.shadow.camera.near = 0.1; sunlight.shadow.camera.far = 65;
-  sunlight.shadow.bias = -0.00012; sunlight.shadow.normalBias = 0.003;
+  sunlight.shadow.bias = -0.00020; sunlight.shadow.normalBias = 0.014;
   sunlight.shadow.radius = 3;
   scene.add(sunlight, sunlight.target);
-  const fill = new T.DirectionalLight('#bdcce2', 0.42); fill.position.set(6, 5, -8); scene.add(fill);
+  const fill = new T.DirectionalLight('#bdc6dd', 0.22); fill.position.set(6, 5, -8); scene.add(fill);
   const specimens = createSpecimenRenderer(scene, renderer);
   const habitat = createDetailedHabitat(scene, renderer, session.world.stones.length, session.world);
   const feedback=createHabitatFeedback(scene);
@@ -95,7 +95,7 @@ export function createExplorationVisual(container, session, onError) {
     camera.position.y = Math.max(groundHeight(camera.position.x,camera.position.z)+.16, camera.position.y); camera.lookAt(target);
     const shadowStep=30/shadowSize,sx=Math.round(a.x/shadowStep)*shadowStep,sz=Math.round(a.z/shadowStep)*shadowStep;
     sunlight.position.set(sx-16,18,sz+10);sunlight.target.position.set(sx,0,sz);
-    sunlight.intensity += ((current.weather === 'rain' ? 1.2 : 2.55) - sunlight.intensity) * 0.03;
+    sunlight.intensity += ((current.weather === 'rain' ? .9 : 2.15) - sunlight.intensity) * 0.03;
     rain.visible = w.settings.rain;
     if (rain.visible) {
       for (let i = 0; i < 500; i++) {

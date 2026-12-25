@@ -1,17 +1,20 @@
 import * as T from '../m2-species/vendor/three.module.js';
-import { grain, noise, relief } from './surface-detail.mjs?v=20261225-bark7c';
-import {carveRebarExposure} from './rebar-form.mjs?v=20261225-bark7c';
+import { grain, noise, relief } from './surface-detail.mjs?v=20261225-refine8c';
+import {carveRebarExposure} from './rebar-form.mjs?v=20261225-refine8c';
+import {indexSurface} from './surface-mesh.mjs?v=20261225-refine8c';
 
 const key=(x,y,z)=>`${x.toFixed(5)},${y.toFixed(5)},${z.toFixed(5)}`;
 function smoothNormals(geometry) {
   geometry.computeVertexNormals();
-  const p=geometry.attributes.position,n=geometry.attributes.normal,sums=new Map();
+  const p=geometry.attributes.position,n=geometry.attributes.normal,sums=new Map(),references=Array(p.count),face=new T.Vector3();
   for(let i=0;i<p.count;i++) {
-    const k=key(p.getX(i),p.getY(i),p.getZ(i)),sum=sums.get(k)??new T.Vector3();
-    sum.x+=n.getX(i);sum.y+=n.getY(i);sum.z+=n.getZ(i);sums.set(k,sum);
+    const k=key(p.getX(i),p.getY(i),p.getZ(i)),groups=sums.get(k)??[];
+    face.fromBufferAttribute(n,i);let group=groups.find(g=>g.reference.dot(face)>.6);
+    if(!group){group={reference:face.clone(),sum:new T.Vector3()};groups.push(group);}
+    group.sum.add(face);references[i]=group;sums.set(k,groups);
   }
-  for(const n of sums.values()) n.normalize();
-  for(let i=0;i<p.count;i++) {const s=sums.get(key(p.getX(i),p.getY(i),p.getZ(i)));n.setXYZ(i,s.x,s.y,s.z);}
+  for(const groups of sums.values())for(const g of groups)g.sum.normalize();
+  for(let i=0;i<p.count;i++) {const s=references[i].sum;n.setXYZ(i,s.x,s.y,s.z);}
 }
 function roughSurface(coarse,bounds,seed) {
   if(coarse.index) {const indexed=coarse;coarse=coarse.toNonIndexed();indexed.dispose();}
@@ -24,7 +27,7 @@ function roughSurface(coarse,bounds,seed) {
   const midpoint=(a,b)=>a.map((v,i)=>(v+b[i])*.5);
   while(stack.length) {
     const [a,b,c]=stack.pop(),ab=distance(a,b),bc=distance(b,c),ca=distance(c,a);
-    if(Math.max(ab,bc,ca)>.14**2) {
+    if(Math.max(ab,bc,ca)>.115**2) {
       if(ab>=bc&&ab>=ca) {const m=midpoint(a,b);stack.push([a,m,c],[m,b,c]);}
       else if(bc>=ca) {const m=midpoint(b,c);stack.push([a,b,m],[a,m,c]);}
       else {const m=midpoint(c,a);stack.push([a,b,m],[m,b,c]);}
@@ -34,7 +37,8 @@ function roughSurface(coarse,bounds,seed) {
       const [x,y,z,nx,ny,nz,u,t]=v,length=Math.hypot(nx,ny,nz)||1;
       const grain=relief(x*5.1+z*1.7,y*5.3+z*2.2,seed+930);
       const pores=noise(x*19+z*3,y*19+z*5,seed+144);
-      const depth=.004+grain*.014+Math.max(0,.35-pores)*.032-Math.max(0,pores-.65)*.014;
+      const pockets=noise(x*8.7+z*2.9,y*8.7+z*5.2,seed+762);
+      const depth=.004+grain*.010+Math.max(0,.42-pores)*.045+Math.max(0,.36-pockets)*.09;
       position.push(Math.max(-bounds.w/2,Math.min(bounds.w/2,x-nx/length*depth)),
         Math.max(0,Math.min(bounds.h,y-ny/length*depth)),Math.max(-bounds.d/2,Math.min(bounds.d/2,z-nz/length*depth)));
       texcoords.push(u,t);
@@ -47,7 +51,7 @@ function roughSurface(coarse,bounds,seed) {
 
 export function createRuinPost(p,seed=0) {
   const coarse=new T.CylinderGeometry(p.w*.4,p.w*.46,p.h,24,4).translate(0,p.h/2,0);
-  return roughSurface(coarse,p,seed).translate(0,-p.h/2,0);
+  return indexSurface(roughSurface(coarse,p,seed)).translate(0,-p.h/2,0);
 }
 
 // 外形保持在原通行邊界內；破口、侵蝕和骨材只改變展示網格。
@@ -77,5 +81,5 @@ export function createRuinSlab(p, seed = 0,{detail=true}={}) {
   }
   geometry.computeVertexNormals(); geometry.computeBoundingBox();
   const result=detail?roughSurface(geometry,p,seed):geometry;
-  carveRebarExposure(result,p,seed);smoothNormals(result);return result;
+  carveRebarExposure(result,p,seed);smoothNormals(result);return indexSurface(result);
 }

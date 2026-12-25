@@ -1,6 +1,6 @@
-import {stoneWeight} from './stone-weight.mjs?v=20261225-bark7c';
-import {membraneHeight} from './specimen-contact.mjs?v=20261225-bark7c';
-import {deformAnchor} from './body-deformation.mjs?v=20261225-bark7c';
+import {stoneWeight} from './stone-weight.mjs?v=20261225-refine8c';
+import {membraneHeight} from './specimen-contact.mjs?v=20261225-refine8c';
+import {deformAnchor} from './body-deformation.mjs?v=20261225-refine8c';
 
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>{const p=clamp(t);return p*p*(3-2*p);};

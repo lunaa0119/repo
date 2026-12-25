@@ -19,6 +19,26 @@ export function crownSites(seed=0) {
   sites.push({x:top.x,y:13,z:top.z}); return sites;
 }
 
+// Every leaf starts on a woody shoot; no disconnected cloud of identical blades.
+export function canopySpray(seed=0,cluster=0) {
+  const site=crownSites(seed)[cluster],origin=new T.Vector3(site.x,site.y-6.5,site.z);
+  const shoots=[],leaves=[];
+  for(let arm=0;arm<4;arm++) {
+    const a=(site.angle??seed*1.7)+(arm-1.5)*.83+Math.sin(seed*7+cluster+arm)*.17;
+    const reach=.85+.35*(.5+.5*Math.sin(seed*3+cluster*2+arm*5));
+    const end=origin.clone().add(new T.Vector3(Math.cos(a)*reach,.10+Math.sin(arm+seed)*.19,Math.sin(a)*reach));
+    const middle=origin.clone().lerp(end,.52);middle.y-=.09;
+    const curve=new T.CatmullRomCurve3([origin,middle,end]);shoots.push([origin,middle,end]);
+    for(let j=0;j<6;j++) {
+      const t=.25+j*.135,point=curve.getPointAt(t),side=j%2?1:-1;
+      leaves.push({point,yaw:Math.PI/2-a+side*(.65+j*.055),pitch:-.16+Math.sin(j*3+seed)*.19,
+        roll:side*(.08+j*.018),size:.30+.17*(1-t)+.06*Math.sin(seed+arm*2+j)**2,arm,j});
+    }
+    leaves.push({point:end,yaw:Math.PI/2-a,pitch:-.2,roll:0,size:.36,arm,j:6});
+  }
+  return {shoots,leaves};
+}
+
 export function taperedBranch(points,baseRadius,tipRadius,segments=22) {
   const curve=new T.CatmullRomCurve3(points), radial=10;
   const geometry=new T.TubeGeometry(curve,segments,1,radial,false), p=geometry.attributes.position;
@@ -74,7 +94,7 @@ export function createTreeStem(seed=0,{near=false}={}) {
     const split=mid.clone().lerp(end,.2), twig=end.clone();
     twig.x+=Math.cos(site.angle+.9)*(.65+i*.03); twig.z+=Math.sin(site.angle+.9)*.8; twig.y+=.28;
     parts.push(taperedBranch([mid,split,twig],site.radius*.45,.007,16));
-    for(let j=0;j<2;j++) {
+    for(let j=0;j<(near?2:1);j++) {
       const root=mid.clone().lerp(end,.15+j*.37),tip=root.clone();
       tip.x+=Math.cos(site.angle+(j?-.7:1.2))*(.8+j*.5);
       tip.z+=Math.sin(site.angle+(j?-.7:1.2))*(.8+j*.5);tip.y+=.25+j*.23;
@@ -82,17 +102,41 @@ export function createTreeStem(seed=0,{near=false}={}) {
       parts.push(taperedBranch([root,middle,tip],site.radius*.32,.004,14));
     }
   });
+  if(near)for(let cluster=0;cluster<6;cluster++)for(const points of canopySpray(seed,cluster).shoots)
+    parts.push(taperedBranch(points,.016,.0025,10));
   const result=mergeTreeParts(parts);
   result.addGroup(0,trunkCount,0);result.addGroup(trunkCount,result.index.count-trunkCount,1);
   return result;
 }
 
 export function createTreeRoot(seed=0,heightAt=()=>0,length=2.8,baseRadius=.21) {
-  const points=[];
-  for(let j=0;j<=14;j++) {
-    const t=j/14,x=t*length,z=Math.sin(t*4.8+seed)*Math.sin(t*Math.PI)*.18;
-    const y=heightAt(x,z)+.48*(1-t)**4+.028*Math.sin(t*Math.PI)-.07*t**5;
-    points.push(new T.Vector3(x,y,z));
+  const parts=[];
+  function sweep(start,end,radius,phase,branch=false) {
+    const segments=42,radial=16,positions=[],uv=[],indices=[];
+    const dx=end.x-start.x,dz=end.z-start.z,reach=Math.hypot(dx,dz),px=-dz/reach,pz=dx/reach;
+    for(let j=0;j<=segments;j++) {
+      const t=j/segments,wiggle=Math.sin(t*Math.PI)*Math.sin(t*5+phase)*radius*.65;
+      const x=start.x+dx*t+px*wiggle,z=start.z+dz*t+pz*wiggle;
+      const width=radius*(1-t)**1.12+.004;
+      const rise=radius*((branch?.8:2.9)*Math.exp(-t*6)+(branch?.35:.45))*(1-t)**.8;
+      const burial=.035+.075*t**4;
+      for(let k=0;k<=radial;k++) {
+        const a=k/radial*Math.PI*2,lateral=Math.cos(a)*width*(1+.12*Math.sin(t*19+phase));
+        const wx=x+px*lateral,wz=z+pz*lateral,terrain=heightAt(wx,wz);
+        // An asymmetric buttress ridge fades continuously below the soil.
+        const y=terrain-burial+Math.sin(a)*Math.max(.004,rise);
+        positions.push(wx,y,wz);uv.push(k/radial,j/segments*reach*.7);
+        if(j<segments&&k<radial){const at=j*(radial+1)+k;indices.push(at,at+radial+1,at+1,at+1,at+radial+1,at+radial+2);}
+      }
+    }
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();parts.push(g);
   }
-  return taperedBranch(points,baseRadius,.012,28);
+  sweep({x:0,z:0},{x:length,z:Math.sin(seed*1.9)*.19},baseRadius,seed);
+  // Smaller lateral roots fork from the main root and disappear into the same terrain.
+  for(let side=0;side<2;side++) {
+    const t=.34+side*.2,x=length*t,z=Math.sin(seed*1.9)*.19*t;
+    sweep({x,z},{x:length*(.8+side*.12),z:z+(side?-.65:.7)*(.7+baseRadius)},baseRadius*(side?.28:.38),seed+side+9,true);
+  }
+  return mergeTreeParts(parts);
 }

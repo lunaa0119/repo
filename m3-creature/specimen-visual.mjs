@@ -1,25 +1,15 @@
 import * as T from 'three';
-import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261225-bark7c';
-import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261225-bark7c';
-import { stonePosition } from './ecosystem.mjs?v=20261225-bark7c';
-import {createCreatureMembrane} from './creature-material.mjs?v=20261225-bark7c';
-import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261225-bark7c';
+import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261225-refine8c';
+import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261225-refine8c';
+import { stonePosition } from './ecosystem.mjs?v=20261225-refine8c';
+import {createCreatureMembrane} from './creature-material.mjs?v=20261225-refine8c';
+import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261225-refine8c';
+import {createHabitatEnvironment} from './habitat-environment.mjs?v=20261225-refine8c';
 
 // 材質與造型只負責呈現；反光色是觀察光線，不是新增生物發光能力。
 export function createSpecimenRenderer(scene, renderer) {
-  const room = new T.Scene(); room.background = new T.Color('#39333f');
-  for (const [x, y, z, color, width, height] of [
-    [-3, 8, 2, '#ece7f2', 15, 10], [-5, 2, 2, '#b5a9bf', 4, 6], [5, 3, -3, '#81818d', 3, 5],
-  ]) {
-    const light = new T.Mesh(new T.PlaneGeometry(width, height), new T.MeshBasicMaterial({ color, side: T.DoubleSide }));
-    light.material.color.multiplyScalar(1.55);
-    light.position.set(x, y, z); light.lookAt(0, 0, 0); room.add(light);
-  }
-  const pmrem = new T.PMREMGenerator(renderer);
-  const environment = pmrem.fromScene(room, 0);
-  scene.environment = environment.texture;
-  pmrem.dispose();
-  room.traverse(object => { object.geometry?.dispose(); object.material?.dispose(); });
+  const environment=createHabitatEnvironment(renderer);
+  scene.environment=environment.texture;scene.environmentIntensity=.8;
 
   const geometry = new T.SphereGeometry(1, 72, 36);
   const positions = geometry.attributes.position;
@@ -52,7 +42,7 @@ export function createSpecimenRenderer(scene, renderer) {
   membrane.customProgramCacheKey = () => 'stone-mu-watery-membrane-v3';
   const fluidMap = createSurfaceMaps('fluid', 4).map;
   const fluid = new T.MeshPhysicalMaterial({ color: '#e3d5f1', map: fluidMap, roughness: 0.24,
-    clearcoat: 0.35, transparent: true, opacity: 0.085, depthWrite: false, envMapIntensity: 0.55 });
+    clearcoat: 0.04, transparent: true, opacity: 0.065, depthWrite: false, envMapIntensity: 0.3 });
   const contactMaterial = new T.MeshBasicMaterial({ map: softContactTexture(), transparent: true,
     opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
   const views = new Map();

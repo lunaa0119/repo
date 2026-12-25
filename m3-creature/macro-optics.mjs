@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {createVolumetricLight} from './volumetric-light.mjs?v=20261225-bark7c';
+import {createVolumetricLight} from './volumetric-light.mjs?v=20261225-refine8c';
 
 // 共用深度的單次景深與局部接觸遮蔽；不額外重畫整個棲地。
 export function createMacroOptics(renderer) {
@@ -41,7 +41,13 @@ export function createMacroOptics(renderer) {
       }
       void main() {
         float d=depthAt(vUv),coc=clamp(abs(d-uFocus)/max(d,.05)*1.9-.12,0.,1.);
-        vec3 origin=viewPosition(vUv),normal=cross(dFdx(origin),dFdy(origin));
+        vec3 origin=viewPosition(vUv);
+        vec3 dxA=viewPosition(clamp(vUv+vec2(uTexel.x,0.),uTexel,1.-uTexel))-origin;
+        vec3 dxB=origin-viewPosition(clamp(vUv-vec2(uTexel.x,0.),uTexel,1.-uTexel));
+        vec3 dyA=viewPosition(clamp(vUv+vec2(0.,uTexel.y),uTexel,1.-uTexel))-origin;
+        vec3 dyB=origin-viewPosition(clamp(vUv-vec2(0.,uTexel.y),uTexel,1.-uTexel));
+        // Choose the same surface on either side of a silhouette, never the sky.
+        vec3 normal=cross(dot(dxA,dxA)<dot(dxB,dxB)?dxA:dxB,dot(dyA,dyA)<dot(dyB,dyB)?dyA:dyB);
         normal/=max(length(normal),.000001);
         if(dot(normal,-origin)<0.) normal=-normal;
         vec2 stepSize=uTexel*uRadius*coc;
@@ -52,7 +58,8 @@ export function createMacroOptics(renderer) {
           float k=1.-smoothstep(.04,.28,abs(depthAt(p)-d)/max(d,.05));
           colour+=texture2D(tScene,p).rgb*k;weight+=k;
         }
-        colour=colour/weight*contactShade(origin,normal,d);
+        float stableSurface=1.-smoothstep(.018,.06,max(abs(dFdx(d)),abs(dFdy(d)))/max(d,.05));
+        colour=colour/weight*mix(1.,contactShade(origin,normal,d),stableSurface);
         vec3 scattering=vec3(0.);float scatteringWeight=0.;
         for(int i=0;i<4;i++){
           vec2 offset=vec2(i<2?-.5:.5,mod(float(i),2.)<.5?-.5:.5)*uShaftTexel;

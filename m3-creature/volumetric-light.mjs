@@ -47,7 +47,7 @@ export function createVolumetricLight(renderer) {
         }
         float cosine=dot(direction,uSunDirection),g=.42;
         float phase=.65+.24*(1.-g*g)/pow(1.+g*g-2.*g*cosine,1.5);
-        vec3 radiance=min(vec3(.32),uSunColor*scattering*uStrength*phase);
+        vec3 radiance=min(vec3(.12),uSunColor*scattering*uStrength*phase);
         gl_FragColor=vec4(radiance,depth/uFar);
       }`});
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -63,8 +63,8 @@ export function createVolumetricLight(renderer) {
       if(map){u.tShadow.value=map.texture;u.uShadowMatrix.value.copy(sunlight.shadow.matrix);
         u.uSunDirection.value.copy(sunlight.position).sub(sunlight.target.position).normalize();
         u.uSunColor.value.copy(sunlight.color).multiplyScalar(sunlight.intensity);}
-      const goal=map?(weather==='rain'?.035:weather==='drought'?.24:.20):0;
-      u.uStrength.value+=(goal-u.uStrength.value)*.035;u.uDensity.value=fogDensity*.6;
+      const goal=map?(weather==='rain'?.018:weather==='drought'?.10:.075):0;
+      u.uStrength.value+=(goal-u.uStrength.value)*.035;u.uDensity.value=fogDensity*.48;
       renderer.setRenderTarget(target);renderer.render(scene,camera);
     },dispose(){target.dispose();quad.geometry.dispose();material.dispose();}};
 }

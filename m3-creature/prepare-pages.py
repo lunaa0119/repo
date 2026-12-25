@@ -30,6 +30,7 @@ def main():
         "concrete-material.mjs",
         "body-deformation.mjs", "volumetric-light.mjs",
         "bark-material.mjs", "rebar-form.mjs", "spatial-acceleration.mjs",
+        "habitat-environment.mjs", "surface-mesh.mjs",
         "vendor/three-mesh-bvh-0.10.1/index.mjs", "vendor/three-mesh-bvh-0.10.1/LICENSE", "vendor/three-mesh-bvh-0.10.1/README.md",
         "vendor/rapier-0.21.0/rapier.mjs", "vendor/rapier-0.21.0/LICENSE", "vendor/rapier-0.21.0/README.md",
     )]
