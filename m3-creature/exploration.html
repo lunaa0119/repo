@@ -59,6 +59,21 @@
     </section>
     <div id="error" role="alert" hidden></div>
   </main>
-  <script type="module" src="./exploration.mjs?v=20261225-refine8c"></script>
+  <noscript><div role="alert" style="position:fixed;inset:auto 1rem 1rem;background:#532d2d;padding:1rem;z-index:20">這個互動棲地需要 JavaScript。請允許此網站執行 JavaScript 後重新載入。</div></noscript>
+  <script>
+    (() => {
+      const enter=document.getElementById('enter'),message=document.getElementById('error');
+      enter.textContent='正在載入場景…';
+      const unavailable=() => {
+        if(!enter.disabled)return;
+        message.hidden=false;message.textContent='棲地載入中斷，請重新載入此頁。';
+      };
+      addEventListener('error',unavailable,true);
+      addEventListener('unhandledrejection',unavailable);
+      const program=document.createElement('script');program.type='module';
+      program.src='./exploration.mjs?v=20261225-refine8-startup';
+      program.addEventListener('error',unavailable);document.body.append(program);
+    })();
+  </script>
 </body>
 </html>
