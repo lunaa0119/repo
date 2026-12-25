@@ -6,9 +6,9 @@ export function macroFraming(scale, zoom = CAMERA.zoom, pitch = CAMERA.pitch, as
   const safeScale=clamp(Number.isFinite(scale)?scale:1,.04,1.2);
   const size = .32 + .68 * safeScale;
   const distance = 2.7 * clamp(zoom, CAMERA.minZoom, CAMERA.maxZoom) * size * Math.max(1,.8/Math.max(.25,aspect));
-  const tilt = clamp(pitch, -.1, .85);
+  const tilt = clamp(pitch, -.85, .85);
   return { distance, height: Math.max(.24, distance * (.18 + Math.sin(tilt) * .48)),
-    targetHeight: Math.max(.035, .12 * safeScale), fov: 43 };
+    targetHeight: Math.max(.035, .12 * safeScale)+Math.max(0,-tilt-.08)*distance*1.4, fov: 43 };
 }
 export function zoomCamera(zoom, wheelDelta) {
   return clamp(zoom * Math.exp(clamp(wheelDelta, -180, 180) * .0015), CAMERA.minZoom, CAMERA.maxZoom);

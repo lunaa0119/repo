@@ -1,10 +1,10 @@
 import * as T from 'three';
-import {grain,relief,groundHeight,groundNormal} from './surface-detail.mjs?v=20261225-light4';
-import {underBody} from './ecosystem.mjs?v=20261225-light4';
+import {grain,relief,groundHeight,groundNormal} from './surface-detail.mjs?v=20261225-refine8c';
+import {underBody} from './ecosystem.mjs?v=20261225-refine8c';
 
 // 嵌入砂土的細礫；只呈現地表，與可搬運的鬆石分開。
 export function createGroundGravel(scene,maps,bounds) {
-  const tileSize=1.2,across=7,perTile=128,count=across*across*perTile;
+  const tileSize=1.2,across=7,perTile=85,count=across*across*perTile;
   const geometry=new T.IcosahedronGeometry(1,1),p=geometry.attributes.position;
   for(let i=0;i<p.count;i++) {
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=.83+relief(x*2+11,z*2+y,892)*.3;

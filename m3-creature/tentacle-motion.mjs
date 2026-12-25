@@ -1,5 +1,6 @@
-import {stoneWeight} from './stone-weight.mjs?v=20261225-light4';
-import {membraneHeight} from './specimen-contact.mjs?v=20261225-light4';
+import {stoneWeight} from './stone-weight.mjs?v=20261225-refine8c';
+import {membraneHeight} from './specimen-contact.mjs?v=20261225-refine8c';
+import {deformAnchor} from './body-deformation.mjs?v=20261225-refine8c';
 
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>{const p=clamp(t);return p*p*(3-2*p);};
@@ -16,7 +17,7 @@ export function tentaclePaths(world,contact,groundAt=()=>0) {
       z:a.z+Math.sin(a.angle)*front+Math.cos(a.angle)*side};
   }
   function root(a,front,side) {
-    const p=point(a,front*a.scale,side*a.scale,0);
+    const local=deformAnchor(a,front*a.scale,side*a.scale),p=point(a,local.front,local.side,0);
     p.y=world.liquidBody?Math.max(groundAt(p.x,p.z)+.001*a.scale,membraneHeight(world,a,p.x,p.z,groundAt)-.006*a.scale)
       :groundAt(a.x,a.z)+.045*a.scale;
     return p;

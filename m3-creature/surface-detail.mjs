@@ -1,8 +1,8 @@
 import * as T from '../m2-species/vendor/three.module.js';
 
 // 固定種子的地形及材質；圖像參考不直接貼到地面。
-import {grain,noise,relief} from './terrain.mjs?v=20261225-light4';
-export {grain,noise,relief,groundHeight,groundNormal,groundMeshData} from './terrain.mjs?v=20261225-light4';
+import {grain,noise,relief} from './terrain.mjs?v=20261225-refine8c';
+export {grain,noise,relief,groundHeight,groundNormal,groundMeshData} from './terrain.mjs?v=20261225-refine8c';
 
 function texture(canvas, colour = false) {
   const t = new T.CanvasTexture(canvas);
@@ -44,7 +44,8 @@ export function createSurfaceMaps(kind, anisotropy = 4) {
       rough=.8+pores*.18;
     } else if (kind === 'rust') {
       const crust=noise(u*44,v*44,418,44), ribs=(.5+.5*Math.sin(v*Math.PI*120+u*5))**12;
-      rgb=[72+coarse*58+crust*24,47+coarse*28,31+coarse*18];
+      const bare=Math.max(0,(noise(u*11,v*11,421,11)-.59)*3);
+      rgb=[78+coarse*35+crust*18+bare*20,64+coarse*23+bare*44,51+coarse*19+bare*53];
       height=coarse*.35+crust*.3+ribs*.2;rough=.7+coarse*.27;
     } else if (kind === 'bark') {
       const groove = Math.pow(0.5 + 0.5 * Math.sin(u * Math.PI * 32 + coarse * 5 + Math.sin(v * Math.PI * 4)), 5);
@@ -55,10 +56,11 @@ export function createSurfaceMaps(kind, anisotropy = 4) {
       const flow = 0.5 + 0.5 * Math.sin(u * Math.PI * 6 + v * Math.PI * 2 + coarse * 7);
       rgb = [222+flow*23,211+flow*26,236+flow*18];
       height = coarse; rough = 0.7;
-    } else if (kind === 'leaf') {
+    } else if (kind === 'leaf'||kind==='canopy') {
       const midrib=Math.exp(-Math.abs(u-.5)*180),ribs=(.5+.5*Math.cos((v+Math.abs(u-.5)*.37)*Math.PI*24))**24;
       const s=.83+coarse*.17+fine*.05+midrib*.06+ribs*.025;
-      rgb=[111*s,127*s,88*s];height=.45+midrib*.22+ribs*.07+(fine-.5)*.07;rough=.77+coarse*.17;
+      rgb=kind==='canopy'?[132*s,123*s,139*s]:[111*s,127*s,88*s];
+      height=.45+midrib*.22+ribs*.07+(fine-.5)*.07;rough=.77+coarse*.17;
     } else {
       // 細褶與流紋只是視覺提案，不代表新增器官或細胞構造。
       const fold = Math.sin(u*Math.PI*10+Math.sin(v*Math.PI*4)*1.4+coarse*7);

@@ -1,7 +1,9 @@
-import { createWorld, stepWorld, totalWater, bodyScale, shellCoverage } from './ecosystem.mjs?v=20261225-light4';
+import { createWorld, stepWorld, totalWater, bodyScale, shellCoverage } from './ecosystem.mjs?v=20261225-refine8c';
 import { seededRandom } from './simulation.mjs';
-import {StoneGrid} from './shell-layout.mjs?v=20261225-light4';
-import {rockRadius} from './stone-shape.mjs?v=20261225-light4';
+import {StoneGrid} from './shell-layout.mjs?v=20261225-refine8c';
+import {rockRadius} from './stone-shape.mjs?v=20261225-refine8c';
+import {updateDeformation,bodyCanOccupy,nearestSurfacePoint} from './body-deformation.mjs?v=20261225-refine8c';
+import {noise} from './terrain.mjs?v=20261225-refine8c';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const shortest = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -81,7 +83,7 @@ export class ExplorationSession {
     this.world = createWorld(seed);
     const w = this.world, originalTotal = totalWater(w);
     const originalStones = [...w.stones];
-    for (let batch=1;batch<=2;batch++) w.stones.push(...originalStones.map((stone,i) => ({ ...stone,
+    for (let batch=1;batch<2;batch++) w.stones.push(...originalStones.map((stone,i) => ({ ...stone,
       id:originalStones.length*batch+i,water:0,carrier:null,grab:null,drop:null })));
     w.groundWater = 0;
     w.atmosphere = originalTotal - w.agent.water - this.storedWater();
@@ -90,7 +92,7 @@ export class ExplorationSession {
     w.liquidBody=true;
     Object.assign(w.agent, { x: -17, z: 12, angle: -0.7, distance: 0, speed: 0, event: '水在此暫留。' });
     w.settings.sunlight = 0.14;
-    // 探索頁共三批石頭，混合小／中／大尺寸；新增石頭不產生水。
+    // 兩批7800顆，比11700顆少三分之一；疏密分區不增加水。
     const grid=new StoneGrid();
     for (const stone of w.stones) {
       stone.carrier = stone.grab = stone.drop = null;
@@ -104,7 +106,8 @@ export class ExplorationSession {
         stone.z = (w.random() * 2 - 1) * (this.bounds.z - 0.5);
         const r=stone.collisionRadius,a=w.agent;
         const clearBelly=Math.hypot((stone.x-a.x)/(.87*a.scale+r+.05),(stone.z-a.z)/(.49*a.scale+r+.05))>1;
-        if (this.walkable(stone.x,stone.z,r) && clearBelly && grid.clearAt(stone,stone.x,stone.z)) {placed=true;break;}
+        const density=.30+noise(stone.x*.16,stone.z*.16,718)*.70;
+        if (w.random()<density && this.walkable(stone.x,stone.z,r) && clearBelly && grid.clearAt(stone,stone.x,stone.z)) {placed=true;break;}
       }
       if (!placed) throw new Error(`石頭 ${stone.id} 找不到安全位置`);
       grid.add(stone);
@@ -216,18 +219,21 @@ export class ExplorationSession {
     dx /= norm; dz /= norm;
     if (a.id===w.agent.id && Number.isFinite(this.input.heading)) a.angle=this.input.heading;
     else if (inputLength > 0.01) a.angle += shortest(Math.atan2(dz, dx) - a.angle) * Math.min(1, dt * 7);
+    updateDeformation(w,a,dt);
     const pace = WALK_PACE * (0.6 + 0.4 * a.scale), radius = 0.43 * a.scale;
     const ox = a.x, oz = a.z, nx = ox + dx * pace * dt, nz = oz + dz * pace * dt;
     // 分軸碰撞讓身體沿水泥邊緣滑動，不穿牆、不爬上去。
     let contactX=0,contactZ=0;
-    if (this.walkable(nx, oz, radius)) a.x = nx;else if (Math.abs(dx)>.001) contactX=Math.sign(dx);
-    if (this.walkable(a.x, nz, radius)) a.z = nz;else if (Math.abs(dz)>.001) contactZ=Math.sign(dz);
+    if (bodyCanOccupy(this,a,nx,oz)) a.x = nx;else if (Math.abs(dx)>.001) contactX=Math.sign(dx);
+    if (bodyCanOccupy(this,a,a.x,nz)) a.z = nz;else if (Math.abs(dz)>.001) contactZ=Math.sign(dz);
     if ((contactX||contactZ) && a.id===w.agent.id) {
       const magnitude=Math.hypot(contactX,contactZ);
-      this.touch={x:a.x+contactX/magnitude*radius,z:a.z+contactZ/magnitude*radius,born:w.time,strength:1};
+      const surface=nearestSurfacePoint(this,a)??{x:a.x+contactX/magnitude*radius,z:a.z+contactZ/magnitude*radius};
+      this.touch={...surface,born:w.time,strength:1};
     }
     const distance = Math.hypot(a.x - ox, a.z - oz);
     a.speed = distance / dt; a.distance += distance;
+    a.velocity={x:(a.x-ox)/dt,z:(a.z-oz)/dt};
     return distance;
   }
   startDrought() {

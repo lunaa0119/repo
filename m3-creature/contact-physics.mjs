@@ -1,8 +1,9 @@
 import RAPIER from './vendor/rapier-0.21.0/rapier.mjs';
-import {rockSamples,rockBounds,rockRotation} from './stone-shape.mjs?v=20261225-light4';
-import {stableStoneTarget,groundStoneTarget} from './specimen-contact.mjs?v=20261225-light4';
-import {groundHeight,groundMeshData} from './surface-detail.mjs?v=20261225-light4';
-import {stoneWeight,limitStoneMotion} from './stone-weight.mjs?v=20261225-light4';
+import {rockSamples,rockBounds,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261225-refine8c';
+import {stableStoneTarget,groundStoneTarget} from './specimen-contact.mjs?v=20261225-refine8c';
+import {groundHeight,groundMeshData} from './surface-detail.mjs?v=20261225-refine8c';
+import {stoneWeight,limitStoneMotion} from './stone-weight.mjs?v=20261225-refine8c';
+import {canonicalPoint} from './body-deformation.mjs?v=20261225-refine8c';
 
 let initialized;
 export async function initContactPhysics() {await (initialized??=RAPIER.init());}
@@ -13,7 +14,10 @@ const bodyType=s=>attached(s)?RAPIER.RigidBodyType.KinematicPositionBased:
 export class ContactPhysics {
   constructor(world) {
     this.source=world;this.engine=new RAPIER.World({x:0,y:-4.5,z:0});this.entries=new Map();
-    this.engine.numSolverIterations=8;this.engine.timestep=1/60;
+    this.engine.numSolverIterations=10;this.engine.timestep=1/60;
+    // Small, thicker stones need sub-millimetre contact tolerance in scene units.
+    this.engine.integrationParameters.normalizedAllowedLinearError=.0005;
+    this.engine.integrationParameters.normalizedPredictionDistance=.008;
     world.physicalPoses=new Map();world.contactPhysics=this;
     const edge=world.habitat.bounds;
     // 地面高度與畫面共用，不用隱形平板托起石頭。
@@ -28,7 +32,7 @@ export class ContactPhysics {
         .setTranslation(p.x,p.h/2,p.z).setRotation({x:0,y:-Math.sin(p.angle/2),z:0,w:Math.cos(p.angle/2)}));
     }
     for (const t of world.habitat.trees) this.engine.createCollider(RAPIER.ColliderDesc.cylinder(t.height/2,t.radius).setTranslation(t.x,t.height/2,t.z));
-    this.refreshAt=-Infinity;this.step(0);
+    this.lastAgents=new Map();this.refreshAt=-Infinity;this.step(0);
   }
   refresh() {
     const w=this.source,a=w.agent,near=[];
@@ -60,7 +64,13 @@ export class ContactPhysics {
   step(dt) {
     const w=this.source;
     if (w.time-this.refreshAt>.25 || !this.entries.size) this.refresh();
-    // 液態本體沒有推擠地面石頭的剛體外殼；承托交給共用膜面與主動吸附。
+    // 水流只對中小石施加有限水平推力，不給本體加會頂走大石的硬殼。
+    const drives=w.agents.flatMap(a=>{
+      const prior=this.lastAgents.get(a.id);this.lastAgents.set(a.id,{x:a.x,z:a.z});
+      if(!prior||dt<=0||a.phase!=='active') return [];
+      const dx=(a.x-prior.x)/dt,dz=(a.z-prior.z)/dt,speed=Math.hypot(dx,dz);
+      return speed>.005&&speed<1.5?[{a,x:dx/speed,z:dz/speed,speed}]:[];
+    });
     const targets=new Map();
     for (const [id,e] of this.entries) {
       const s=e.stone,isAttached=attached(s),type=bodyType(s);
@@ -80,15 +90,57 @@ export class ContactPhysics {
         body.setNextKinematicTranslation({x:target.x,y:target.y,z:target.z});body.setNextKinematicRotation(target.rotation);
       }
       for (const e of this.entries.values()) if (!attached(e.stone)) limitStoneMotion(e.body,e.weight);
+      for(const e of this.entries.values()) {
+        if(attached(e.stone)||e.weight.kind==='large') continue;
+        const p=e.body.translation();
+        for(const drive of drives) {
+          const {a}=drive,local=canonicalPoint(a,p.x,p.z),padding=e.stone.size*.7;
+          const reach=Math.hypot(local.front/(.87*a.scale+padding),local.side/(.49*a.scale+padding));
+          if(reach>=1.12||p.y>groundHeight(p.x,p.z)+.32) continue;
+          const overlap=Math.min(1,(1.12-reach)*2.8),v=e.body.linvel();
+          const target=Math.min(e.weight.kind==='small'?.6:.3,drive.speed*.9);
+          const impulse=e.body.mass()*Math.max(0,target-v.x*drive.x-v.z*drive.z)*overlap*30*dt/steps;
+          e.body.applyImpulse({x:drive.x*impulse,y:0,z:drive.z*impulse},true);
+        }
+      }
       this.engine.timestep=dt/steps;this.engine.step();
       for (const e of this.entries.values()) if (!attached(e.stone)) limitStoneMotion(e.body,e.weight);
     }
+    if(steps)this.stabilizeContacts();
     for (const [id,e] of this.entries) {
       const s=e.stone,p=e.body.translation(),q=e.body.rotation(),base=targets.get(id),bounds=rockBounds(s);
       const pose={x:p.x,y:p.y,z:p.z,rotation:{x:q.x,y:q.y,z:q.z,w:q.w},halfHeight:(bounds.top-bounds.bottom)/2,
         contact:base?.contact,normal:base?.normal??{x:0,y:1,z:0}};
       if (!attached(s)) {s.x=p.x;s.z=p.z;s.restPose=pose;}
       w.physicalPoses.set(id,pose);
+    }
+  }
+  stabilizeContacts() {
+    const byHandle=new Map([...this.entries.values()].map(e=>[e.collider.handle,e])),pairs=[];
+    for(const e of this.entries.values())this.engine.contactPairsWith(e.collider,c=>{
+      const other=byHandle.get(c.handle);if(other&&e.stone.id<other.stone.id)pairs.push([e,other]);
+    });
+    const movable=e=>e.type===RAPIER.RigidBodyType.Dynamic&&!attached(e.stone);
+    const shift=(e,n,amount)=>{
+      if(!amount)return;const p=e.body.translation(),x=p.x+n.x*amount,z=p.z+n.z*amount;
+      let floor=-Infinity;
+      for(const v of rotatedRockSamples(e.stone,e.body.rotation()))floor=Math.max(floor,groundHeight(x+v.x,z+v.z)-v.y);
+      e.body.setTranslation({x,y:Math.max(floor,p.y+n.y*amount),z},true);
+    };
+    // Positional stabilization only for existing contact pairs. No new impulse,
+    // no moving a fixed/held stone, and no all-pairs scan of the whole map.
+    for(let pass=0;pass<2;pass++){
+      for(const [a,b]of pairs){
+        const ma=movable(a),mb=movable(b);if(!ma&&!mb)continue;
+        const c=a.collider.contactCollider(b.collider,.002);if(!c||c.distance>=-.0015)continue;
+        const depth=Math.min(.012,-c.distance-.001),n=c.normal1;
+        let wa=ma?1/Math.max(.0001,a.body.mass()):0,wb=mb?1/Math.max(.0001,b.body.mass()):0;
+        // Correct a resting stack upward rather than pushing its base into soil.
+        if(ma&&mb&&Math.abs(n.y)>.65){if(n.y>0)wa=0;else wb=0;}
+        const total=wa+wb;if(!total)continue;
+        shift(a,n,-depth*wa/total);shift(b,n,depth*wb/total);
+        this.engine.propagateModifiedBodyPositionsToColliders();
+      }
     }
   }
   dispose() {this.source.contactPhysics=null;this.source.physicalPoses.clear();this.engine.free();}

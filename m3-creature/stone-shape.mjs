@@ -1,5 +1,5 @@
 import * as T from '../m2-species/vendor/three.module.js';
-import {grain,relief} from './surface-detail.mjs?v=20261225-light4';
+import {grain,relief} from './surface-detail.mjs?v=20261225-refine8c';
 
 const geometries=[],samples=[],verticalBounds=[],scaledCache=new WeakMap();
 export function rockGeometry(variant) {
@@ -7,7 +7,9 @@ export function rockGeometry(variant) {
   const geo=new T.IcosahedronGeometry(1,2),p=geo.attributes.position;
   for (let i=0;i<p.count;i++) {
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=relief(x*2.1+variant*7,z*2.6+y*.7,variant+88);
-    const r=.78+n*.36;p.setXYZ(i,x*r+.08*y*z,y*r,z*r+.07*x*y);
+    const r=.78+n*.36;
+    const chip=variant===2?Math.min(x*r+.08*y*z,.64):x*r+.08*y*z;
+    p.setXYZ(i,chip,variant===0?Math.min(y*r,.72):y*r,z*r+.07*x*y);
   }
   geo.computeVertexNormals();
   const points=new Map(),normals=new Map(),keys=[];
@@ -19,11 +21,12 @@ export function rockGeometry(variant) {
   }
   // 共用既有接觸網格，僅平滑光照，保留石頭輪廓與碰撞尺寸。
   for (const n of normals.values()) n.normalize();
-  for (let i=0;i<p.count;i++) {const n=normals.get(keys[i]);geo.attributes.normal.setXYZ(i,n.x,n.y,n.z);}
+  const facet=new T.Vector3();
+  for (let i=0;i<p.count;i++) {const n=normals.get(keys[i]);facet.fromBufferAttribute(geo.attributes.normal,i).lerp(n,.72).normalize();geo.attributes.normal.setXYZ(i,facet.x,facet.y,facet.z);}
   samples[variant]=[...points.values()];verticalBounds[variant]={bottom:Math.min(...samples[variant].map(p=>p.y)),top:Math.max(...samples[variant].map(p=>p.y))};geometries[variant]=geo;return geo;
 }
 export function rockScale(stone) {
-  return {x:stone.size*(.87+grain(stone.id,8)*.21),y:stone.size*.31,z:stone.size*(stone.shape??1)*.86};
+  return {x:stone.size*(.87+grain(stone.id,8)*.21),y:stone.size*(.30+grain(stone.id,18)*.24),z:stone.size*(stone.shape??1)*.86};
 }
 export function rockSamples(stone) {
   if (scaledCache.has(stone)) return scaledCache.get(stone);

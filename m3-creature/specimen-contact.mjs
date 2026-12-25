@@ -1,6 +1,7 @@
 // 只計算畫面的承托與凹陷；不改動行為、水量或石頭的水平座標。
-import { stonePosition, BODY_FOOTPRINT } from './ecosystem.mjs?v=20261225-light4';
-import {rockBounds,rockRadius,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261225-light4';
+import { stonePosition, BODY_FOOTPRINT } from './ecosystem.mjs?v=20261225-refine8c';
+import {rockBounds,rockRadius,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261225-refine8c';
+import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261225-refine8c';
 
 export const BODY_PROFILE = Object.freeze({ ...BODY_FOOTPRINT, height: 0.125, floor: 0.008 });
 const ease = t => { const p = Math.max(0, Math.min(1, t)); return p * p * (3 - 2 * p); };
@@ -11,8 +12,9 @@ const frames=new WeakMap();
 export function bodyMetrics(world,a) {
   const moving=Math.min(1,Math.max(0,a.speed??0)),load=world.stones.reduce((n,s)=>n+(s.carrier?.ownerId===a.id?s.size*s.size:0),0);
   const stretch=1+moving*(.06+.015*Math.sin(world.time*2.3+a.id));
-  return {length:BODY_PROFILE.length*a.scale*stretch,width:BODY_PROFILE.width*a.scale/stretch,
-    height:BODY_PROFILE.height*a.scale*(1-Math.min(.12,load*.35)),floor:BODY_PROFILE.floor*a.scale};
+  const d=shapeOf(a);
+  return {length:BODY_PROFILE.length*a.scale*stretch*d.length,width:BODY_PROFILE.width*a.scale/stretch*d.width,
+    height:BODY_PROFILE.height*a.scale*(1-Math.min(.12,load*.35))*d.height,floor:BODY_PROFILE.floor*a.scale};
 }
 function contactFrame(world,groundAt) {
   let frame=frames.get(world);
@@ -25,7 +27,7 @@ function contactFrame(world,groundAt) {
     else if (world.liquidBody && !s.carrier && !s.grab && !s.drop) {
       const p=world.physicalPoses?.get(s.id)??s,radius=rockRadius(s);
       if (p.y!==undefined && p.y+rockBounds(s).bottom-groundAt(p.x,p.z)>.08) continue;
-      for (const a of world.agents) if (Math.hypot(p.x-a.x,p.z-a.z)<.95*a.scale+radius*1.5) {
+      for (const a of world.agents) if (Math.hypot(p.x-a.x,p.z-a.z)<.95*a.scale*Math.max(shapeOf(a).length,shapeOf(a).width)+radius*1.5) {
         frame.agents.get(a.id).groundStones.push({x:p.x,z:p.z,radius});
       }
     }
@@ -34,7 +36,7 @@ function contactFrame(world,groundAt) {
 }
 export function membraneHeight(world,a,x,z,groundAt=flatGround) {
   const entry=contactFrame(world,groundAt).agents.get(a.id),m=entry.metrics,c=Math.cos(a.angle),s=Math.sin(a.angle);
-  const nx=((x-a.x)*c+(z-a.z)*s)/m.length,nz=(-(x-a.x)*s+(z-a.z)*c)/m.width;
+  const nx=((x-a.x)*c+(z-a.z)*s)/m.length,nz=(-(x-a.x)*s+(z-a.z)*c-sideOffset(a,nx))/m.width;
   const angle=Math.atan2(nz,nx),ripple=1+.047*Math.sin(angle*5)+.022*Math.sin(angle*9+.4);
   const r2=(nx*nx+nz*nz)/(ripple*ripple);
   if (r2>=1) return groundAt(x,z);
@@ -145,7 +147,7 @@ export function shellSupport(world, stone, p, groundAt = () => 0) {
 
 export function stoneRenderPose(world, stone, groundAt = () => 0) {
   if (world.stableShell) return world.physicalPoses?.get(stone.id)??stableStoneTarget(world,stone,groundAt);
-  const p = stonePosition(world, stone), halfHeight = stone.size * 0.31;
+  const p = stonePosition(world, stone), bounds=rockBounds(stone),halfHeight=(bounds.top-bounds.bottom)*.5;
   const floor = groundAt(p.x, p.z), rest = floor + halfHeight * 0.79;
   let y = rest;
   if (stone.drop) {
