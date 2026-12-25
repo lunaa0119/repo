@@ -23,7 +23,9 @@ test('小測試區有一處水與一段障礙，接觸回饋和吸水只由真�
   assert.equal(s.pools.length,1);assert.equal(s.obstacles.length,1);assert.equal(s.touch,null);
   for(let i=0;i<180;i++) s.step(1/30,{x:1,z:0,heading:0});
   assert.ok(s.touch);assert.equal(directionLabel(relativeSignal(s.touch,a,0).angle),'前方');
-  const x=a.x;for(let i=0;i<30;i++) s.step(1/30,{x:1,z:0,heading:0});assert.equal(a.x,x);
+  const x=a.x;for(let i=0;i<30;i++) s.step(1/30,{x:1,z:0,heading:0});
+  // 液態本體接觸牆面後仍會逐漸收短；可向前貼近，但不能穿越牆。
+  assert.ok(a.x>=x&&a.x<-.8);assert.ok(a.deformation.length<1);
   s.step(1/30,{x:Math.SQRT1_2,z:Math.SQRT1_2,heading:Math.PI/4});
   assert.ok(relativeSignal(s.touch,a,Math.PI/4).angle<-.6);
   // 沿障礙左側繞過，水源能從地面到達。

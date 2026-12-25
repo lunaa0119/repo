@@ -17,9 +17,9 @@ test('背面滿了不硬塞，已保留的抓取點互相分離',()=>{
   const moved=anchorPosition(a,anchor);assert.ok(Math.abs(moved.x-2+anchor.side)<1e-8);assert.notEqual(original.x,moved.x);
 });
 
-test('11700顆石頭初始不互相穿插，數量與水量保留',()=>{
+test('7800顆石頭初始不互相穿插，減量後水量保留',()=>{
   const s=new ExplorationSession(),grid=new StoneGrid();
   for(const stone of s.world.stones){assert.ok(grid.clearAt(stone,stone.x,stone.z),`重疊石頭 ${stone.id}`);grid.add(stone);}
-  assert.equal(s.world.stones.length,11700);assert.ok(Math.abs(s.status.totalWater-4291.501854070649)<1e-6);
+  assert.equal(s.world.stones.length,7800);assert.ok(Math.abs(s.status.totalWater-4291.501854070649)<1e-6);
   assert.equal(s.world.picked,0);assert.equal(s.world.released,0);
 });

@@ -1,7 +1,9 @@
 import * as T from 'three';
+import {createVolumetricLight} from './volumetric-light.mjs?v=20261225-forest6b';
 
 // 共用深度的單次景深與局部接觸遮蔽；不額外重畫整個棲地。
 export function createMacroOptics(renderer) {
+  const shafts=createVolumetricLight(renderer);
   const target = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, depthBuffer: true });
   target.samples = Math.min(4, renderer.capabilities.maxSamples);
   target.depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType);
@@ -10,12 +12,12 @@ export function createMacroOptics(renderer) {
     uTexel: { value: new T.Vector2(1, 1) }, uNear: { value: .045 }, uFar: { value: 110 },
     uFocus: { value: 2.5 }, uRadius: { value: 2.5 },
     uInverseProjection: {value:new T.Matrix4()}, uProjectionScale:{value:1},
-    uAOSamples:{value:innerWidth<=760?6:10} };
+    uAOSamples:{value:innerWidth<=760?6:10},tShafts:{value:shafts.texture},uShaftTexel:{value:shafts.texel} };
   const material = new T.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false,
     vertexShader: `varying vec2 vUv;
       void main() {vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `varying vec2 vUv;uniform sampler2D tScene,tDepth;
-      uniform vec2 uTexel;uniform float uNear,uFar,uFocus,uRadius,uProjectionScale,uAOSamples;
+    fragmentShader: `varying vec2 vUv;uniform sampler2D tScene,tDepth,tShafts;
+      uniform vec2 uTexel,uShaftTexel;uniform float uNear,uFar,uFocus,uRadius,uProjectionScale,uAOSamples;
       uniform mat4 uInverseProjection;
       float depthAt(vec2 p) {float z=texture2D(tDepth,p).x*2.-1.;return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear));}
       vec3 viewPosition(vec2 p) {
@@ -51,6 +53,18 @@ export function createMacroOptics(renderer) {
           colour+=texture2D(tScene,p).rgb*k;weight+=k;
         }
         colour=colour/weight*contactShade(origin,normal,d);
+        vec3 scattering=vec3(0.);float scatteringWeight=0.;
+        for(int i=0;i<4;i++){
+          vec2 offset=vec2(i<2?-.5:.5,mod(float(i),2.)<.5?-.5:.5)*uShaftTexel;
+          vec4 sampleLight=texture2D(tShafts,clamp(vUv+offset,vec2(0.),vec2(1.)));
+          float k=exp(-abs(sampleLight.a*uFar-d)/max(.05,d*.06));
+          scattering+=sampleLight.rgb*k;scatteringWeight+=k;
+        }
+        // If a thin branch falls between low-resolution samples, a conservative
+        // near-depth fallback avoids black holes along its silhouette.
+        vec4 nearestLight=texture2D(tShafts,vUv);
+        vec3 fallback=nearestLight.rgb*min(1.,d/max(.05,nearestLight.a*uFar));
+        colour+=mix(fallback,scattering/max(scatteringWeight,.0001),smoothstep(.001,.03,scatteringWeight));
         vec2 lens=(vUv-.5)*vec2(1.,.8);
         colour*=1.-dot(lens,lens)*.14;
         gl_FragColor=vec4(colour,1.);
@@ -60,14 +74,15 @@ export function createMacroOptics(renderer) {
   const post = new T.Scene(); post.add(new T.Mesh(new T.PlaneGeometry(2, 2), material));
   return {
     resize() { renderer.getDrawingBufferSize(size); target.setSize(size.x, size.y);
-      uniforms.uTexel.value.set(1 / size.x, 1 / size.y); uniforms.uRadius.value = Math.min(4, size.x / 620); },
-    render(scene, camera, focus) {
+      uniforms.uTexel.value.set(1 / size.x, 1 / size.y); uniforms.uRadius.value = Math.min(4, size.x / 620);shafts.resize(); },
+    render(scene, camera, focus,atmosphere) {
       uniforms.uNear.value = camera.near; uniforms.uFar.value = camera.far; uniforms.uFocus.value = focus;
       uniforms.uInverseProjection.value.copy(camera.projectionMatrixInverse);
       uniforms.uProjectionScale.value=camera.projectionMatrix.elements[5]*.5;
       renderer.setRenderTarget(target); renderer.render(scene, camera);
+      shafts.render(target.depthTexture,camera,atmosphere);
       renderer.setRenderTarget(null); renderer.render(post, view);
     },
-    dispose() { target.dispose(); post.children[0].geometry.dispose(); material.dispose(); },
+    dispose() { shafts.dispose();target.dispose(); post.children[0].geometry.dispose(); material.dispose(); },
   };
 }

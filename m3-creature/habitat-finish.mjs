@@ -1,8 +1,8 @@
 import * as T from 'three';
-import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261225-light4';
-import { createTreeStem, createTreeRoot, crownSites } from './tree-form.mjs?v=20261223-canopy4';
-import {createRuinSlab,createRuinPost} from './ruin-form.mjs?v=20261225-light4';
-import {createConcreteMaterial,projectConcreteUV} from './concrete-material.mjs?v=20261225-light4';
+import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261225-forest6b';
+import { createTreeStem, createTreeRoot, crownSites,mergeTreeParts } from './tree-form.mjs?v=20261225-forest6b';
+import {createRuinSlab,createRuinPost} from './ruin-form.mjs?v=20261225-forest6b';
+import {createConcreteMaterial,projectConcreteUV} from './concrete-material.mjs?v=20261225-forest6b';
 
 function mossTexture() {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
@@ -91,8 +91,8 @@ export function createHabitatFinish(scene, session, renderer) {
   }
   const barkMaps = createSurfaceMaps('bark', anisotropy);
   for (const map of Object.values(barkMaps)) map.repeat.set(2, 3);
-  const bark = new T.MeshStandardMaterial({ ...barkMaps, color: '#b5b29b', roughness: 0.98, bumpScale: 0.045 });
-  const trunkForms=Array.from({length:3},(_,i)=>createTreeStem(i));
+  const bark = new T.MeshStandardMaterial({ ...barkMaps, color: '#bab2b5', roughness: 0.95, bumpScale: 0.022 });
+  const variants=6,trunkForms=Array.from({length:variants},(_,i)=>createTreeStem(i));
   const forest=session.trees, treeFrames=new Map();
   const backdropCount=session.practice?18:62,backdropGap=session.practice?10:3;
   const backdropTrees=Array.from({length:backdropCount},(_,i)=>{
@@ -102,13 +102,13 @@ export function createHabitatFinish(scene, session, renderer) {
   });
   const allTrees=[...backdropTrees,...forest];
   function batchTrunks(trees,collidable) {
-    const meshes=trunkForms.map((g,v)=>new T.InstancedMesh(g,bark,Math.max(0,Math.ceil((trees.length-v)/3))));
+    const meshes=trunkForms.map((g,v)=>new T.InstancedMesh(g,bark,Math.max(0,Math.ceil((trees.length-v)/variants))));
     trees.forEach((tree,i)=>{
-      const variant=i%3;
+      const variant=i%variants;
       dummy.position.set(tree.x,groundHeight(tree.x,tree.z)+tree.height/2-.10,tree.z);
       dummy.rotation.set(0,tree.angle,0); dummy.scale.set(tree.radius/1.6,tree.height/13,tree.radius/1.6);
-      dummy.updateMatrix(); meshes[variant].setMatrixAt(Math.floor(i/3),dummy.matrix);
-      treeFrames.set(tree,{matrix:dummy.matrix.clone(),variant,canopyLeaves:collidable?12:7});
+      dummy.updateMatrix(); meshes[variant].setMatrixAt(Math.floor(i/variants),dummy.matrix);
+      treeFrames.set(tree,{matrix:dummy.matrix.clone(),variant,canopyLeaves:collidable?14:8});
     });
     for (const mesh of meshes) {
       mesh.castShadow=mesh.receiveShadow=true; scene.add(mesh);
@@ -116,14 +116,27 @@ export function createHabitatFinish(scene, session, renderer) {
     }
   }
   batchTrunks(backdropTrees,false); batchTrunks(forest,true);
-  const roots=new T.InstancedMesh(createTreeRoot(),bark,allTrees.length*5);
+  const rootParts=[];
   const rootMoss=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),moss,allTrees.length*3);
   allTrees.forEach((tree,i)=>{
     for (let j=0;j<5;j++) {
-      dummy.position.set(tree.x,groundHeight(tree.x,tree.z)-.025,tree.z);
-      dummy.rotation.set(0,tree.angle+j*Math.PI*2/5+(grain(i,j,64)-.5)*.35,0);
-      const scale=tree.radius/.9;
-      dummy.scale.set(scale*(.8+grain(i,j,65)*.35),scale,scale); dummy.updateMatrix(); roots.setMatrixAt(i*5+j,dummy.matrix);
+      const base=groundHeight(tree.x,tree.z)-.025;
+      const angle=tree.angle+j*Math.PI*2/5+(grain(i,j,64)-.5)*.55,c=Math.cos(angle),s=Math.sin(angle);
+      const nearby=session.fragments.filter(p=>!p.bottom&&Math.hypot(p.x-tree.x,p.z-tree.z)<Math.hypot(p.w,p.d)/2+4);
+      const surface=(x,z)=>{
+        const wx=tree.x+c*x+s*z,wz=tree.z-s*x+c*z;
+        let y=groundHeight(wx,wz);
+        for(const p of nearby) {
+          const pc=Math.cos(p.angle),ps=Math.sin(p.angle),dx=wx-p.x,dz=wz-p.z;
+          const edge=Math.max(Math.abs(dx*pc+dz*ps)-p.w*.48,Math.abs(-dx*ps+dz*pc)-p.d*.48);
+          const t=Math.max(0,Math.min(1,(.16-edge)/.26));
+          y=Math.max(y,y+(p.h+.025-y)*t*t*(3-2*t));
+        }
+        return y-base;
+      };
+      const root=createTreeRoot(i*5+j,surface,1.6+tree.radius*1.6,.09+tree.radius*.12);
+      dummy.position.set(tree.x,base,tree.z);dummy.rotation.set(0,angle,0);dummy.scale.setScalar(1);dummy.updateMatrix();
+      root.applyMatrix4(dummy.matrix);rootParts.push(root);
       if (j<3) {
         const angle=tree.angle+j*Math.PI*2/3, radius=tree.radius+.35;
         const x=tree.x+Math.cos(angle)*radius,z=tree.z+Math.sin(angle)*radius;
@@ -132,7 +145,8 @@ export function createHabitatFinish(scene, session, renderer) {
       }
     }
   });
-  roots.receiveShadow=rootMoss.receiveShadow=true; scene.add(roots,rootMoss);
+  const roots=new T.Mesh(mergeTreeParts(rootParts),bark);
+  roots.castShadow=roots.receiveShadow=rootMoss.receiveShadow=true;scene.add(roots,rootMoss);
 
   const leaves = new T.BufferGeometry(), vertices = [], colors = [], uv = [], indices = [];
   for (let j = 0; j <= 16; j++) {
@@ -185,45 +199,56 @@ export function createHabitatFinish(scene, session, renderer) {
     dummy.scale.set(0.65+p.wet,1,0.55+p.wet); dummy.updateMatrix(); groundMoss.setMatrixAt(i,dummy.matrix);
   });
   const crownGeometry=new T.BufferGeometry(), cp=[],cu=[],cc=[],ci=[];
-  for (let j=0;j<=8;j++) {
-    const t=j/8,width=.24*Math.pow(Math.sin(t*Math.PI),.7)+.001;
+  for (let j=0;j<=12;j++) {
+    const t=j/12,width=.20*Math.pow(Math.sin(t*Math.PI),.78)*(1+.08*Math.sin(t*38))+.001;
     for (const side of [-1,0,1]) {
       cp.push(side*width,Math.sin(t*Math.PI)*.07+t*t*.09+(1-Math.abs(side))*.012,t*.9);
-      cu.push((side+1)/2,t); cc.push(.76+t*.2,.83+t*.16,.66+t*.18);
+      cu.push((side+1)/2,t); cc.push(.83+t*.14,.83+t*.14,.83+t*.14);
     }
-    if (j<8) for (let k=0;k<2;k++) {const n=j*3+k;ci.push(n,n+1,n+3,n+1,n+4,n+3);}
+    if (j<12) for (let k=0;k<2;k++) {const n=j*3+k;ci.push(n,n+1,n+3,n+1,n+4,n+3);}
   }
   crownGeometry.setAttribute('position',new T.Float32BufferAttribute(cp,3)); crownGeometry.setAttribute('uv',new T.Float32BufferAttribute(cu,2));
   crownGeometry.setAttribute('color',new T.Float32BufferAttribute(cc,3)); crownGeometry.setIndex(ci); crownGeometry.computeVertexNormals();
   const canopyTime={value:0};
-  const canopyMaterial=new T.MeshStandardMaterial({...leafMaps,color:'#b4bca0',vertexColors:true,side:T.DoubleSide,roughness:.82,bumpScale:.001});
-  canopyMaterial.onBeforeCompile=shader=>{
+  const canopyMaps=createSurfaceMaps('canopy',anisotropy);
+  const canopyMaterial=new T.MeshStandardMaterial({...canopyMaps,color:'#e3dce6',vertexColors:true,side:T.DoubleSide,roughness:.8,bumpScale:.001});
+  const applyCanopyWind=shader=>{
     shader.uniforms.uCanopyTime=canopyTime;
-    shader.vertexShader='varying vec2 vCrownUv; uniform float uCanopyTime;\n'+shader.vertexShader;
+    shader.vertexShader='uniform float uCanopyTime;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-      vCrownUv=uv;
-      transformed.x+=sin(uCanopyTime*.7+instanceMatrix[3].x*.4+instanceMatrix[3].z*.3)*.025*uv.y*uv.y;`);
+      float sway=sin(uCanopyTime*.7+instanceMatrix[3].x*.4+instanceMatrix[3].z*.3);
+      transformed.x+=sway*.045*uv.y*uv.y;
+      transformed.y+=cos(uCanopyTime*.51+instanceMatrix[3].z*.6)*.018*uv.y;`);
+  };
+  canopyMaterial.onBeforeCompile=shader=>{
+    applyCanopyWind(shader);
+    shader.vertexShader='varying vec2 vCrownUv;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      vCrownUv=uv;`);
     shader.fragmentShader='varying vec2 vCrownUv;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float centralVein=exp(-abs(vCrownUv.x-.5)*65.0);
       float leafRibs=pow(.5+.5*sin((vCrownUv.y+abs(vCrownUv.x-.5)*.28)*75.0),14.0);
       diffuseColor.rgb*=1.0+centralVein*.10-leafRibs*.035;`);
   };
-  canopyMaterial.customProgramCacheKey=()=> 'stone-mu-leaf-clusters-v1';
+  canopyMaterial.customProgramCacheKey=()=> 'stone-mu-violet-canopy-v2';
   const crownCount=allTrees.reduce((n,t)=>n+treeFrames.get(t).canopyLeaves*6,0);
   const crowns=new T.InstancedMesh(crownGeometry,canopyMaterial,crownCount),leafColour=new T.Color();
+  const canopyDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});
+  canopyDepth.onBeforeCompile=applyCanopyWind;canopyDepth.customProgramCacheKey=()=> 'stone-mu-canopy-moving-shadow-v1';
+  crowns.customDepthMaterial=canopyDepth;
   let crownIndex=0;
   allTrees.forEach((tree,i)=>{
     const frame=treeFrames.get(tree);
     crownSites(frame.variant).forEach((site,cluster)=>{
       const anchor=new T.Vector3(site.x,site.y-6.5,site.z).applyMatrix4(frame.matrix);
       for (let j=0;j<frame.canopyLeaves;j++) {
-        const seed=cluster*19+j,angle=grain(i,seed,83)*Math.PI*2,spread=.12+grain(i,seed,84)*.65;
+        const seed=cluster*19+j,angle=grain(i,seed,83)*Math.PI*2,spread=.14+grain(i,seed,84)*.85;
         dummy.position.set(anchor.x+Math.cos(angle)*spread,anchor.y+(grain(i,seed,85)-.5)*.55,anchor.z+Math.sin(angle)*spread);
         dummy.rotation.set((grain(i,seed,86)-.5)*1.1,angle,(grain(i,seed,87)-.5)*.5);
         const size=.65+grain(i,seed,88)*.85;
         dummy.scale.set(size,size,size); dummy.updateMatrix(); crowns.setMatrixAt(crownIndex,dummy.matrix);
-        leafColour.setHSL(.23+grain(i,cluster,89)*.035,.18+grain(i,cluster,90)*.12,.58+grain(i,seed,91)*.16);
+        leafColour.setHSL(.74+grain(i,cluster,89)*.065,.045+grain(i,cluster,90)*.08,.63+grain(i,seed,91)*.14);
         crowns.setColorAt(crownIndex++,leafColour);
       }
     });

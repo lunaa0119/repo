@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createTreeStem,createTreeRoot,crownSites} from './tree-form.mjs';
 
 test('分叉樹形有完整且有限的頂點、法線與UV，近地輪廓留在既有碰撞半徑內',()=>{
-  for (let seed=0;seed<3;seed++) {
+  for (let seed=0;seed<6;seed++) {
     const g=createTreeStem(seed),p=g.attributes.position;
     assert.equal(g.attributes.normal.count,p.count);assert.equal(g.attributes.uv.count,p.count);
     for (const name of ['position','normal','uv']) assert.ok(g.attributes[name].array.every(Number.isFinite));

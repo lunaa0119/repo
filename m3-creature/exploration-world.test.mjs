@@ -53,12 +53,12 @@ test('面積為前版兩倍，速度為前版一半，擴充區水源可沿地�
   for (const forest of s.forests) assert.ok(queue.some(p => Math.hypot(p.x-forest.x,p.z-forest.z)<2));
 });
 
-test('探索石頭增加至11700顆，大小混合且新增石頭不增加水量', () => {
+test('探索石頭減少三分之一至7800顆，大小混合且水量守恆', () => {
   const s = new ExplorationSession(), stones = s.world.stones;
-  assert.equal(stones.length,11700); assert.equal(new Set(stones.map(p=>p.id)).size,11700);
-  assert.equal(stones.filter(p=>p.size<0.115).length,5850);
-  assert.equal(stones.filter(p=>p.size>=0.115 && p.size<0.19).length,3510);
-  assert.equal(stones.filter(p=>p.size>=0.19).length,2340);
+  assert.equal(stones.length,7800); assert.equal(new Set(stones.map(p=>p.id)).size,7800);
+  assert.equal(stones.filter(p=>p.size<0.115).length,3900);
+  assert.equal(stones.filter(p=>p.size>=0.115 && p.size<0.19).length,2340);
+  assert.equal(stones.filter(p=>p.size>=0.19).length,1560);
   assert.ok(stones.every(p=>p.size>=0.05 && p.size<=0.3 && p.water>=0));
   assert.ok(Math.abs(totalWater(s.world)-totalWater(createWorld()))<1e-6);
 });

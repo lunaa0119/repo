@@ -28,6 +28,7 @@ def main():
         "ground-gravel.mjs",
         "creature-material.mjs",
         "concrete-material.mjs",
+        "body-deformation.mjs", "volumetric-light.mjs",
         "vendor/rapier-0.21.0/rapier.mjs", "vendor/rapier-0.21.0/LICENSE", "vendor/rapier-0.21.0/README.md",
     )]
     files += ["m2-species/vendor/" + name for name in (

@@ -1,5 +1,5 @@
 import * as T from '../m2-species/vendor/three.module.js';
-import { grain, noise, relief } from './surface-detail.mjs?v=20261225-light4';
+import { grain, noise, relief } from './surface-detail.mjs?v=20261225-forest6b';
 
 const key=(x,y,z)=>`${x.toFixed(5)},${y.toFixed(5)},${z.toFixed(5)}`;
 function smoothNormals(geometry) {

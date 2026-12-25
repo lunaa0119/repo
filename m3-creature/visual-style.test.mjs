@@ -10,7 +10,8 @@ test('鏡頭隨縮小個體靠近且保持離地，滾輪有上下界', () => {
   assert.ok(macroFraming(1,1,.28,.5).distance>normal.distance);
   for (const scale of [.04,.12,.86,1]) for (const pitch of [-10,0,10]) {
     const p = macroFraming(scale, zoomCamera(1, -9999), pitch);
-    assert.ok(Object.values(p).every(Number.isFinite)); assert.ok(p.height > p.targetHeight);
+    assert.ok(Object.values(p).every(Number.isFinite));assert.ok(p.height>=.24);
+    if(pitch>=0)assert.ok(p.height>p.targetHeight);else assert.ok(p.targetHeight>p.height);
   }
   let zoom = 1; for (let i = 0; i < 100; i++) zoom = zoomCamera(zoom, 1000);
   assert.equal(zoom, 1.8); for (let i = 0; i < 100; i++) zoom = zoomCamera(zoom, -1000);

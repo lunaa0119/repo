@@ -30,9 +30,10 @@ test('真實重力使石頭落地，石頭互撞後不穿透，離開物理系�
   } finally {p.dispose();}
 });
 
-test('液態身體滑過石底時不額外推動石頭，膜面在石頭處攤薄',()=>{
+test('液態身體滑過大石底時不推動大石，膜面在石頭處攤薄',()=>{
   const w=fixture(true);w.agent.x=-1;w.agent.speed=.5;w.stones=w.stones.slice(0,1);
   const control=fixture(true);control.agent.x=-1;control.stones=control.stones.slice(0,1);
+  w.stones[0].size=control.stones[0].size=.26;
   const p=new ContactPhysics(w),baseline=new ContactPhysics(control);
   try {
     for(let i=0;i<240;i++) {if(i<120) w.agent.x+=1/120;w.time+=1/60;control.time=w.time;p.step(1/60);baseline.step(1/60);}
@@ -41,6 +42,22 @@ test('液態身體滑過石底時不額外推動石頭，膜面在石頭處攤�
     assert.ok(membraneHeight(w,w.agent,pose.x,pose.z,groundHeight)<groundHeight(pose.x,pose.z)+.005);
     assert.ok(membraneHeight(w,w.agent,.5,.1,groundHeight)>groundHeight(.5,.1)+.04);
   } finally {p.dispose();baseline.dispose();}
+});
+
+test('液態身體的水平推力可移動中小石，大石同時保持固定',()=>{
+  const w=fixture(true);w.agent.x=-1.1;
+  w.stones=[{...w.stones[0],id:0,x:0,z:-.25,size:.08},
+    {...w.stones[0],id:1,x:.25,z:.16,size:.15},
+    {...w.stones[0],id:2,x:.65,z:0,size:.26}];
+  const p=new ContactPhysics(w);
+  try {
+    run(p,w,60);const before=w.stones.map(s=>({...w.physicalPoses.get(s.id)}));
+    for(let i=0;i<180;i++){w.agent.x+=.5/60;w.time+=1/60;p.step(1/60);}
+    const delta=w.stones.map((s,i)=>Math.hypot(s.x-before[i].x,s.z-before[i].z));
+    assert.ok(delta[0]>.025,`小石位移 ${delta[0]}`);assert.ok(delta[1]>.015,`中石位移 ${delta[1]}`);
+    assert.ok(delta[2]<1e-5,`大石位移 ${delta[2]}`);assert.equal(w.agent.water,170);
+    for(const e of p.entries.values())assert.ok(Math.abs(e.body.linvel().y)<.2);
+  }finally{p.dispose();}
 });
 
 test('小石可被撞動，落地大石保持固定且不會被強烈撞擊拋飛',()=>{

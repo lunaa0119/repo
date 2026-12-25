@@ -1,12 +1,12 @@
 import * as T from 'three';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-light4';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-light4';
-import { groundHeight, grain } from './surface-detail.mjs?v=20261225-light4';
-import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-light4';
-import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-light4';
-import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-light4';
-import {macroFraming} from './visual-style.mjs?v=20261225-light4';
-import {createMacroOptics} from './macro-optics.mjs?v=20261225-light4';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-forest6b';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-forest6b';
+import { groundHeight, grain } from './surface-detail.mjs?v=20261225-forest6b';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-forest6b';
+import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-forest6b';
+import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-forest6b';
+import {macroFraming} from './visual-style.mjs?v=20261225-forest6b';
+import {createMacroOptics} from './macro-optics.mjs?v=20261225-forest6b';
 
 export function createExplorationVisual(container, session, onError) {
   const scene = new T.Scene();
@@ -23,11 +23,11 @@ export function createExplorationVisual(container, session, onError) {
   const optics = createMacroOptics(renderer);
   scene.add(new T.HemisphereLight('#dce0e8', '#34372e', 0.82));
   const sunlight = new T.DirectionalLight('#f6e5cc', 2.55);
-  sunlight.position.set(-8, 8, 5); sunlight.castShadow = true;
+  sunlight.position.set(-16, 18, 10); sunlight.castShadow = true;
   const shadowSize = innerWidth > 760 && renderer.capabilities.maxTextureSize >= 4096 ? 4096 : 2048;
-  sunlight.shadow.mapSize.set(shadowSize, shadowSize); sunlight.shadow.camera.left = sunlight.shadow.camera.bottom = -11;
-  sunlight.shadow.camera.right = sunlight.shadow.camera.top = 11;
-  sunlight.shadow.camera.near = 0.1; sunlight.shadow.camera.far = 35;
+  sunlight.shadow.mapSize.set(shadowSize, shadowSize); sunlight.shadow.camera.left = sunlight.shadow.camera.bottom = -15;
+  sunlight.shadow.camera.right = sunlight.shadow.camera.top = 15;
+  sunlight.shadow.camera.near = 0.1; sunlight.shadow.camera.far = 65;
   sunlight.shadow.bias = -0.00012; sunlight.shadow.normalBias = 0.003;
   sunlight.shadow.radius = 3;
   scene.add(sunlight, sunlight.target);
@@ -36,8 +36,9 @@ export function createExplorationVisual(container, session, onError) {
   const habitat = createDetailedHabitat(scene, renderer, session.world.stones.length, session.world);
   const feedback=createHabitatFeedback(scene);
   const finish = createHabitatFinish(scene, session, renderer), { blockers } = finish;
-  const waterMaterial = new T.MeshPhysicalMaterial({ color: '#bed1cb', roughness: 0.085,
-    metalness: 0, clearcoat: 1, transparent: true, opacity: 0.30, envMapIntensity: 1.25, depthWrite: false });
+  const waterMaterial = new T.MeshPhysicalMaterial({color:'#f6fbfa',roughness:.025,metalness:0,
+    transmission:.995,thickness:.012,ior:1.333,attenuationColor:'#e9f4ee',attenuationDistance:5,
+    clearcoat:.22,clearcoatRoughness:.04,envMapIntensity:.8,depthWrite:false});
   const pools = session.pools.map((p, i) => {
     const geo = new T.RingGeometry(0,1,64,8).rotateX(-Math.PI / 2);
     const vertices = geo.attributes.position;
@@ -90,7 +91,8 @@ export function createExplorationVisual(container, session, onError) {
     if (!cameraReady) { camera.position.copy(desired); cameraReady = true; }
     else camera.position.lerp(desired, 1 - Math.exp(-dt * 9));
     camera.position.y = Math.max(groundHeight(camera.position.x,camera.position.z)+.16, camera.position.y); camera.lookAt(target);
-    sunlight.position.set(a.x - 8, 8, a.z + 5); sunlight.target.position.set(a.x, 0, a.z);
+    const shadowStep=30/shadowSize,sx=Math.round(a.x/shadowStep)*shadowStep,sz=Math.round(a.z/shadowStep)*shadowStep;
+    sunlight.position.set(sx-16,18,sz+10);sunlight.target.position.set(sx,0,sz);
     sunlight.intensity += ((current.weather === 'rain' ? 1.2 : 2.55) - sunlight.intensity) * 0.03;
     rain.visible = w.settings.rain;
     if (rain.visible) {
@@ -103,7 +105,7 @@ export function createExplorationVisual(container, session, onError) {
     const fall = current.pulses.findLast(p => p.kind === 'fall');
     falling.visible = !!fall && w.time - fall.born < 1.3;
     if (fall) falling.position.set(fall.x, 0.06 + Math.abs(Math.sin((w.time - fall.born) * 7)) * Math.max(0, 1 - (w.time - fall.born)) * 0.3, fall.z);
-    optics.render(scene, camera, camera.position.distanceTo(target));
+    optics.render(scene,camera,camera.position.distanceTo(target),{sunlight,time:w.time,weather:current.weather,fogDensity:scene.fog.density});
   }
   function resize() { renderer.setPixelRatio(pixelRatio()); renderer.setSize(container.clientWidth, container.clientHeight); camera.aspect = container.clientWidth / container.clientHeight; camera.updateProjectionMatrix(); optics.resize(); }
   resize();

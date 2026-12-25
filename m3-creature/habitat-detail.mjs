@@ -1,11 +1,11 @@
 import * as T from 'three';
-import { createSurfaceMaps, grain, relief, groundHeight,groundMeshData, softContactTexture } from './surface-detail.mjs?v=20261225-light4';
-import { stoneRenderPose, shellSupport } from './specimen-contact.mjs?v=20261225-light4';
-import { underBody } from './ecosystem.mjs?v=20261225-light4';
-import { createGrass } from './grass-visual.mjs?v=20261225-light4';
-import {rockGeometry,rockBounds,rockRotation} from './stone-shape.mjs?v=20261225-light4';
-import {groundStoneTarget} from './specimen-contact.mjs?v=20261225-light4';
-import {createGroundGravel} from './ground-gravel.mjs?v=20261225-light4';
+import { createSurfaceMaps, grain, relief, groundHeight,groundMeshData, softContactTexture } from './surface-detail.mjs?v=20261225-forest6b';
+import { stoneRenderPose, shellSupport } from './specimen-contact.mjs?v=20261225-forest6b';
+import { underBody } from './ecosystem.mjs?v=20261225-forest6b';
+import { createGrass } from './grass-visual.mjs?v=20261225-forest6b';
+import {rockGeometry,rockBounds,rockRotation} from './stone-shape.mjs?v=20261225-forest6b';
+import {groundStoneTarget} from './specimen-contact.mjs?v=20261225-forest6b';
+import {createGroundGravel} from './ground-gravel.mjs?v=20261225-forest6b';
 
 export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld) {
   const edge = initialWorld.habitat?.bounds ?? { x: 10.2, z: 7.2 };
@@ -53,7 +53,7 @@ export function createDetailedHabitat(scene, renderer, stoneCount, initialWorld)
 
   // 地面嵌入的砂粒屬於表面細節，不加入可搬動碎石或水量帳本。
   const grit = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0),
-    new T.MeshStandardMaterial({ color: '#a39780', roughness: 0.9 }), detailed ? Math.min(8400,Math.round(edge.x*edge.z*12)) : 4200);
+    new T.MeshStandardMaterial({ color: '#a39780', roughness: 0.9 }), detailed ? Math.min(5600,Math.round(edge.x*edge.z*8)) : 4200);
   const dummy = new T.Object3D(), colour = new T.Color();
   const gritPositions = [];
   for (let i = 0; i < grit.count; i++) {

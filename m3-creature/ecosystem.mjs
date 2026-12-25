@@ -1,8 +1,8 @@
 // 石殻姆的展示規則。mL 是水量帳本，畫面距離、速率與分裂容量不是實測值。
 // 原 simulation.mjs 保留為 10/22 的行為小實驗；本頁從這裡計算新的生命循環。
 import { createWorld as createOriginalWorld, bounds } from './simulation.mjs';
-import {anchorPosition,findShellSlot,findDropSlot,slotFits,pushFromBelly} from './shell-layout.mjs?v=20261225-light4';
-import {handlingTiming,MAX_STONE_ACTIONS} from './stone-weight.mjs?v=20261225-light4';
+import {anchorPosition,findShellSlot,findDropSlot,slotFits,pushFromBelly} from './shell-layout.mjs?v=20261225-forest6b';
+import {handlingTiming,MAX_STONE_ACTIONS} from './stone-weight.mjs?v=20261225-forest6b';
 export { bounds };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const ACTIVE_WATER_ML = 100;
@@ -11,8 +11,10 @@ export const BODY_FOOTPRINT = Object.freeze({ length: 0.87, width: 0.49 });
 
 export function underBody(a, x, z, padding = 0) {
   const dx = x - a.x, dz = z - a.z, cos = Math.cos(a.angle), sin = Math.sin(a.angle);
-  const front = (dx * cos + dz * sin) / (BODY_FOOTPRINT.length * a.scale + padding);
-  const side = (-dx * sin + dz * cos) / (BODY_FOOTPRINT.width * a.scale + padding);
+  const d=a.deformation??{length:1,width:1,bend:0};
+  const front = (dx * cos + dz * sin) / (BODY_FOOTPRINT.length * a.scale*d.length + padding);
+  const bend=d.bend*a.scale*(front*front-.2);
+  const side = (-dx * sin + dz * cos-bend) / (BODY_FOOTPRINT.width * a.scale*d.width + padding);
   return front * front + side * side < 1;
 }
 
