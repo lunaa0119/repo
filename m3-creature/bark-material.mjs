@@ -1,4 +1,4 @@
-import * as T from '../m2-species/vendor/three.module.js?v=chunks1';
+import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
 
 export function createBarkMaterial(anisotropy=4) {
   const loader=new T.TextureLoader();
