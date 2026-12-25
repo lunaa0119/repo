@@ -466,3 +466,10 @@ AI：Codex；2026-10-22；採用範圍：課程要求核對、既有程式檢查
 - 可分享網址：https://lunaa0119.github.io/repo/m3-creature/exploration.html 。既有觀察室仍在 https://lunaa0119.github.io/repo/m3-creature/ ，根入口維持導至觀察室並提供「進入棲地漫遊」。後續先依實際試玩回饋改善，再做完整探索及開場。以上為當前版本公開，不代表完整課程作業或本人反思已完成。
 
 - 發布前檢查補記：靜態包71個網站資產加.nojekyll，共72檔；JS語法、相對模組引用與新增材質檔案皆通過，開場檔案與HEAD逐檔一致。Chrome確實請求新模組與三張水泥貼圖且回HTTP 200；DevTools當時顯示0則console訊息，但截圖仍只有單色、AX缺少網頁內容，因此未宣稱完成本次美術目視、實際幀率或手機驗收。
+
+### 同日｜公開發布確認
+
+- 原始碼功能提交 `987780f`（包含先前三筆尚未公開的進度）已推送main；發布提交 `8ded8b0` 已推送gh-pages，沒有force push。
+- GitHub Pages API回報built，commit為8ded8b05659e28113210c99a9dd1a919e8bca012、error.message為null；公開URL為 https://lunaa0119.github.io/repo/ ，直接探索入口為 https://lunaa0119.github.io/repo/m3-creature/exploration.html?look=light4 。
+- 71個公開資產全部HTTP 200，SHA-256逐一與本次發布包一致，包含三張2K水泥貼圖、新材質模組、授權檔與既有開場。開場本輪未修改。
+- Chrome後續已能擷取帶場景背景的暫停畫面，確認新版HTML、可用操作介面與170 mL水量顯示；工具恢復漫遊時仍停留暫停遮罩，未完成透明薄膜、水窪與水泥的完整美術近看。效能與手機仍待本人實測。完整發布與檔案核對通過不等於本人已完成視覺驗收。
