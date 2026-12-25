@@ -10,6 +10,7 @@
 - 驗證：77項相關測試全過；最後根分岔、折角法線與遠景枝梢修整後16項受影響測試複驗全過。12秒完整地圖模擬7800石、取石9、最高三個並行、水量誤差約9.1e-13mL、大石位置誤差約9.6e-7場景單位，全部物理姿態有限。這些不是FPS測量。
 - 參照《最後生還者 Part I》材質師[Jonathan Benainous的環境製作](https://jonathan_benainous.artstation.com/projects/Je1y0m)及Guerrilla[植被渲染分享](https://www.guerrilla-games.com/read/adventures-with-deferred-texturing-in-horizon-forbidden-west)，用於接合、細節尺度及遠近細節取捨；未使用遊戲素材，未移植Decima的延遲材質系統，未宣稱達到3A遊戲的整體畫質。Rapier接觸查詢參照[contactPairsWith](https://rapier.rs/javascript3d/classes/World.html#contactPairsWith)及[contactCollider](https://rapier.rs/javascript3d/classes/Collider.html#contactCollider)，API以本機0.21為準。
 - AI：Codex、Node、Python、Chrome及上述官方資料；日期2026-12-25；Prompt摘要：依寫實3A品質目標一次修正六項問題，完成直接推送公開；採用範圍：上述幾何、材質、光影、接觸穩定、測試與發布紀錄。未代寫本人反思或創作理由。公開結果與實際視覺驗證見notes.md。
+- 已推送原始碼505336a，公開部署67ac846，Pages最新建置built且無錯誤：[新版石殼姆](https://lunaa0119.github.io/repo/m3-creature/exploration.html?look=refine8)。87個公開資產皆取得HTTP 200，其中86檔完整SHA-256一致；22.8MB原始字體的完整下載逾時，但發布Git物件與前版相同。Chrome公開頁可顯示介面，當次仍停在初始化；不能宣稱公開版完整操作／手機效能已驗收。
 
 ## 2026-12-25｜深裂樹皮與網格竹節鋼筋（本機 bark7）
 
