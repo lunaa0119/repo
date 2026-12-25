@@ -1,27 +1,8 @@
 import * as T from '../m2-species/vendor/three.module.js';
 
-// 所有細節在本機產生，不另下載貼圖；固定種子避免每次重整改變質感。
-export function grain(x, y, seed = 0) {
-  let n = Math.imul(x ^ seed, 374761393) + Math.imul(y, 668265263);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
-}
-export function noise(x, y, seed = 0, period = 0) {
-  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
-  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  const wrap = n => period ? ((n % period) + period) % period : n;
-  const a = grain(wrap(ix), wrap(iy), seed), b = grain(wrap(ix + 1), wrap(iy), seed);
-  const c = grain(wrap(ix), wrap(iy + 1), seed), d = grain(wrap(ix + 1), wrap(iy + 1), seed);
-  return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
-}
-export function relief(x, y, seed = 0, period = 0) {
-  return noise(x, y, seed, period) * 0.56 + noise(x * 2, y * 2, seed + 13, period * 2) * 0.27
-    + noise(x * 4, y * 4, seed + 29, period * 4) * 0.12 + noise(x * 8, y * 8, seed + 43, period * 8) * 0.05;
-}
-export function groundHeight(x, z) {
-  return 0.007 + 0.014 * (relief(x * 0.9, z * 0.9, 91) - 0.5)
-    + 0.004 * Math.sin(x * 2.4 + z) * Math.sin(z * 1.8);
-}
+// 固定種子的地形及材質；圖像參考不直接貼到地面。
+import {grain,noise,relief} from './terrain.mjs?v=20261225-gravel2';
+export {grain,noise,relief,groundHeight,groundNormal,groundMeshData} from './terrain.mjs?v=20261225-gravel2';
 
 function texture(canvas, colour = false) {
   const t = new T.CanvasTexture(canvas);
@@ -43,9 +24,9 @@ export function createSurfaceMaps(kind, anisotropy = 4) {
     const fine = noise(u * 150, v * 150, 41, 150), speck = grain(x, y, 27);
     let rgb, height, rough;
     if (kind === 'soil') {
-      const pit = Math.max(0, 0.31 - fine) * 1.7;
-      const s = 0.76 + coarse * 0.46 + (speck - 0.5) * 0.22 - pit;
-      rgb = [91 * s, 98 * s, 83 * s];
+      const pit = Math.max(0, 0.31 - fine) * .6;
+      const s = .78 + coarse*.32 + (speck-.5)*.15-pit;
+      rgb = [125*s,117*s,99*s];
       height = coarse * 0.42 + fine * 0.4 + speck * 0.18;
       rough = 0.68 + coarse * 0.25;
     } else if (kind === 'stone') {

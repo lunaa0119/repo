@@ -1,8 +1,8 @@
 import RAPIER from './vendor/rapier-0.21.0/rapier.mjs';
-import {rockSamples,rockBounds,rockRotation} from './stone-shape.mjs?v=20261225-macro1';
-import {stableStoneTarget} from './specimen-contact.mjs?v=20261225-macro1';
-import {groundHeight} from './surface-detail.mjs?v=20261225-macro1';
-import {stoneWeight,limitStoneMotion} from './stone-weight.mjs?v=20261225-macro1';
+import {rockSamples,rockBounds,rockRotation} from './stone-shape.mjs?v=20261225-gravel2';
+import {stableStoneTarget} from './specimen-contact.mjs?v=20261225-gravel2';
+import {groundHeight,groundMeshData} from './surface-detail.mjs?v=20261225-gravel2';
+import {stoneWeight,limitStoneMotion} from './stone-weight.mjs?v=20261225-gravel2';
 
 let initialized;
 export async function initContactPhysics() {await (initialized??=RAPIER.init());}
@@ -15,12 +15,8 @@ export class ContactPhysics {
     world.physicalPoses=new Map();world.contactPhysics=this;
     const edge=world.habitat.bounds;
     // 地面高度與畫面共用，不用隱形平板托起石頭。
-    const vertices=[],indices=[],nx=130,nz=102;
-    for (let z=0;z<=nz;z++) for (let x=0;x<=nx;x++) {
-      const px=(x/nx*2-1)*edge.x,pz=(z/nz*2-1)*edge.z;vertices.push(px,groundHeight(px,pz),pz);
-      if (x<nx&&z<nz) {const i=z*(nx+1)+x;indices.push(i,i+nx+1,i+1,i+1,i+nx+1,i+nx+2);}
-    }
-    this.engine.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(vertices),new Uint32Array(indices)).setFriction(.9));
+    const terrain=groundMeshData(edge);
+    this.groundCollider=this.engine.createCollider(RAPIER.ColliderDesc.trimesh(terrain.positions,terrain.indices).setFriction(.95));
     for (const sign of [-1,1]) {
       this.engine.createCollider(RAPIER.ColliderDesc.cuboid(.1,.6,edge.z).setTranslation(sign*(edge.x+.1),.5,0));
       this.engine.createCollider(RAPIER.ColliderDesc.cuboid(edge.x,.6,.1).setTranslation(0,.5,sign*(edge.z+.1)));

@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261225-macro1';
-import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261225-macro1';
-import { stonePosition } from './ecosystem.mjs?v=20261225-macro1';
+import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261225-gravel2';
+import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261225-gravel2';
+import { stonePosition } from './ecosystem.mjs?v=20261225-gravel2';
 
 // 材質與造型只負責呈現；反光色是觀察光線，不是新增生物發光能力。
 export function createSpecimenRenderer(scene, renderer) {
@@ -67,8 +67,8 @@ export function createSpecimenRenderer(scene, renderer) {
     body.geometry = geometry.clone();
     core.geometry = geometry.clone();
     const rest = new Float32Array(body.geometry.attributes.position.array);
-    const contact = new T.Mesh(new T.PlaneGeometry(2.3, 1.4), contactMaterial);
-    contact.rotation.x = -Math.PI / 2; scene.add(contact);
+    const contact = new T.Mesh(new T.PlaneGeometry(2.3,1.4,12,8).rotateX(-Math.PI/2),contactMaterial);
+    scene.add(contact);
     group.add(body, core, lobe, neck); scene.add(group);
     body.receiveShadow = true;
     const view = { group, body, core, lobe, neck, contact, rest, shownScale: null };
@@ -90,7 +90,13 @@ export function createSpecimenRenderer(scene, renderer) {
         v.group.position.set(a.x, ground + BODY_PROFILE.floor * s, a.z);
         v.group.rotation.y = -a.angle;
         v.contact.position.set(a.x, ground + 0.0015, a.z);
-        v.contact.rotation.z = -a.angle; v.contact.scale.setScalar(s);
+        v.contact.rotation.y=-a.angle;v.contact.scale.setScalar(s);
+        const shadow=v.contact.geometry.attributes.position;
+        for(let i=0;i<shadow.count;i++) {
+          const x=shadow.getX(i)*s,z=shadow.getZ(i)*s;
+          const wx=a.x+Math.cos(a.angle)*x-Math.sin(a.angle)*z,wz=a.z+Math.sin(a.angle)*x+Math.cos(a.angle)*z;
+          shadow.setY(i,(groundHeight(wx,wz)-ground)/s);
+        }shadow.needsUpdate=true;
         const pulse = 1 + 0.015 * Math.sin(world.time * 2.6 + a.id);
         v.body.scale.set(BODY_PROFILE.length * s * pulse, BODY_PROFILE.height * s, BODY_PROFILE.width * s / pulse);
         v.core.scale.set(0.81 * s * pulse, 0.083 * s, 0.43 * s / pulse);
@@ -109,7 +115,7 @@ export function createSpecimenRenderer(scene, renderer) {
           const wz = a.z + Math.sin(a.angle) * x + Math.cos(a.angle) * z;
           if (world.liquidBody) {
             const top=membraneHeight(world,a,wx,wz,groundHeight);
-            const desired=baseY>0?top:Math.min(ground+BODY_PROFILE.floor*s+baseY*v.body.scale.y,top-.0003*s);
+            const desired=baseY>0?top:Math.min(groundHeight(wx,wz)+BODY_PROFILE.floor*s+baseY*v.body.scale.y,top-.0003*s);
             surface.setY(i,(desired-ground-BODY_PROFILE.floor*s)/v.body.scale.y);continue;
           }
           if (baseY<=0) {surface.setY(i,baseY);continue;}
@@ -129,9 +135,9 @@ export function createSpecimenRenderer(scene, renderer) {
           for (let i=0;i<core.count;i++) {
             const x=base.getX(i)*v.core.scale.x,z=base.getZ(i)*v.core.scale.z;
             const wx=a.x+Math.cos(a.angle)*x-Math.sin(a.angle)*z,wz=a.z+Math.sin(a.angle)*x+Math.cos(a.angle)*z;
-            const cap=ground+(membraneHeight(world,a,wx,wz,groundHeight)-ground)*.55;
+            const localGround=groundHeight(wx,wz),cap=localGround+(membraneHeight(world,a,wx,wz,groundHeight)-localGround)*.55;
             const origin=ground+BODY_PROFILE.floor*s+v.core.position.y;
-            const y=Math.min(origin+base.getY(i)*v.core.scale.y,cap-(base.getY(i)<=0?.0002*s:0));
+            const y=Math.min(origin+localGround-ground+base.getY(i)*v.core.scale.y,cap-(base.getY(i)<=0?.0002*s:0));
             core.setY(i,(y-origin)/v.core.scale.y);
           }
           core.needsUpdate=true;v.core.geometry.computeVertexNormals();

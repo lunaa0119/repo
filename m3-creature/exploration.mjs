@@ -1,10 +1,10 @@
-import { ExplorationSession } from './exploration-world.mjs?v=20261225-macro1';
-import { createExplorationVisual } from './exploration-visual.mjs?v=20261225-macro1';
-import { drawSenses } from './exploration-senses.mjs?v=20261225-macro1';
-import { createSoundscape } from './soundscape.mjs?v=20261225-macro1';
-import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261225-macro1';
-import {steeringInput,relativeSignal,directionLabel} from './perception-control.mjs?v=20261225-macro1';
-import {CAMERA,zoomCamera,moistureDirection} from './visual-style.mjs?v=20261225-macro1';
+import { ExplorationSession } from './exploration-world.mjs?v=20261225-gravel2';
+import { createExplorationVisual } from './exploration-visual.mjs?v=20261225-gravel2';
+import { drawSenses } from './exploration-senses.mjs?v=20261225-gravel2';
+import { createSoundscape } from './soundscape.mjs?v=20261225-gravel2';
+import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261225-gravel2';
+import {steeringInput,relativeSignal,directionLabel} from './perception-control.mjs?v=20261225-gravel2';
+import {CAMERA,zoomCamera,moistureDirection} from './visual-style.mjs?v=20261225-gravel2';
 
 const $ = id => document.getElementById(id), stage = $('landscape'), senses = $('senses');
 function fail(error) { $('error').hidden = false; $('error').textContent = `棲地未能正常載入：${error?.message ?? error}。請重新開啟此頁。`; }
@@ -146,8 +146,12 @@ function hud() {
     } else if(sensory&&recent) {
       $('condition').textContent=`${directionLabel(relativeSignal(recent,w.agent,yaw).angle)}傳來震動。`;
       $('condition').dataset.event='wave';
-    } else if(!sensory&&w.stones.some(s=>s.grab?.ownerId===w.agent.id)) {
-      $('condition').textContent='觸手正在托起石頭，放到薄膜上。';
+    } else if(!sensory) {
+      const taking=w.stones.filter(s=>s.grab?.ownerId===w.agent.id).length;
+      const placing=w.stones.filter(s=>s.drop?.ownerId===w.agent.id&&s.carrier).length;
+      if(taking&&placing) $('condition').textContent=`觸手正在托起 ${taking} 顆、放下 ${placing} 顆石頭。`;
+      else if(taking) $('condition').textContent=`觸手正在同時托起 ${taking} 顆石頭。`;
+      else if(placing) $('condition').textContent=`觸手正在同時放下 ${placing} 顆石頭。`;
     }
   }
 }

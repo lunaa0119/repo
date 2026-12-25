@@ -1,5 +1,5 @@
 import * as T from '../m2-species/vendor/three.module.js';
-import { grain, relief } from './surface-detail.mjs?v=20261225-macro1';
+import { grain, relief } from './surface-detail.mjs?v=20261225-gravel2';
 
 // 外形保持在原通行邊界內；破口、侵蝕和骨材只改變展示網格。
 export function createRuinSlab(p, seed = 0) {

@@ -1,12 +1,12 @@
 import * as T from 'three';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-macro1';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-macro1';
-import { groundHeight, grain } from './surface-detail.mjs?v=20261225-macro1';
-import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-macro1';
-import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-macro1';
-import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-macro1';
-import {macroFraming} from './visual-style.mjs?v=20261225-macro1';
-import {createMacroOptics} from './macro-optics.mjs?v=20261225-macro1';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-gravel2';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-gravel2';
+import { groundHeight, grain } from './surface-detail.mjs?v=20261225-gravel2';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-gravel2';
+import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-gravel2';
+import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-gravel2';
+import {macroFraming} from './visual-style.mjs?v=20261225-gravel2';
+import {createMacroOptics} from './macro-optics.mjs?v=20261225-gravel2';
 
 export function createExplorationVisual(container, session, onError) {
   const scene = new T.Scene();
@@ -39,15 +39,15 @@ export function createExplorationVisual(container, session, onError) {
   const waterMaterial = new T.MeshPhysicalMaterial({ color: '#7c9388', roughness: 0.11,
     metalness: 0, clearcoat: 1, transparent: true, opacity: 0.66, envMapIntensity: 1.45, depthWrite: false });
   const pools = session.pools.map((p, i) => {
-    const geo = new T.CircleGeometry(1, 128).rotateX(-Math.PI / 2);
+    const geo = new T.RingGeometry(0,1,64,8).rotateX(-Math.PI / 2);
     const vertices = geo.attributes.position;
-    for (let j = 1; j < vertices.count; j++) {
-      const angle = (j - 1) / 128 * Math.PI * 2;
+    for (let j = 0; j < vertices.count; j++) {
+      const angle = Math.atan2(vertices.getZ(j),vertices.getX(j));
       const radius = 0.91 + Math.sin(angle * 3 + i) * 0.06 + Math.cos(angle * 7) * 0.025;
       vertices.setX(j, vertices.getX(j) * radius); vertices.setZ(j, vertices.getZ(j) * radius);
     }
     const mesh = new T.Mesh(geo, waterMaterial);
-    mesh.position.set(p.x, groundHeight(p.x, p.z) + 0.014, p.z); mesh.receiveShadow = true; scene.add(mesh);
+    mesh.position.set(p.x, groundHeight(p.x, p.z) + 0.01, p.z); mesh.receiveShadow = true; mesh.userData.radius=NaN;scene.add(mesh);
     return mesh;
   });
   // 看得到的落石與感知波紋共用事件來源。
@@ -70,7 +70,12 @@ export function createExplorationVisual(container, session, onError) {
       specimens.sync(w); habitat.sync(w); tentacles.sync(w); feedback.sync(current); visualTime = w.time;
       current.pools.forEach((p, i) => {
         pools[i].visible = p.water > 1;
-        pools[i].scale.setScalar(current.poolRadius(p));
+        const mesh=pools[i],radius=current.poolRadius(p);mesh.scale.set(radius,1,radius);
+        if(!Number.isFinite(mesh.userData.radius)||Math.abs(radius-mesh.userData.radius)>.001) {
+          const vertices=mesh.geometry.attributes.position,origin=groundHeight(p.x,p.z);
+          for(let j=0;j<vertices.count;j++) vertices.setY(j,groundHeight(p.x+vertices.getX(j)*radius,p.z+vertices.getZ(j)*radius)-origin);
+          vertices.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.userData.radius=radius;
+        }
       });
     }
     const purple = current.weather === 'drought' ? '#534c50' : current.weather === 'rain' ? '#3c4549' : '#45434c';

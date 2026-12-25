@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261225-macro1';
+import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261225-gravel2';
 import { createTreeStem, createTreeRoot, crownSites } from './tree-form.mjs?v=20261223-canopy4';
-import {createRuinSlab} from './ruin-form.mjs?v=20261225-macro1';
+import {createRuinSlab} from './ruin-form.mjs?v=20261225-gravel2';
 
 function mossTexture() {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
@@ -163,6 +163,8 @@ export function createHabitatFinish(scene, session, renderer) {
   plants.receiveShadow = plants.castShadow = true;
   const groundMoss = new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),moss,positions.length);
   groundMoss.receiveShadow = true;
+  // 地面苔色由泥土材質呈現，避免平面苔斑跨過真正的溝壑。
+  groundMoss.visible=rootMoss.visible=false;
   positions.forEach((p,i) => {
     for (let j = 0; j < 7; j++) {
       dummy.position.set(p.x,groundHeight(p.x,p.z),p.z); dummy.rotation.set(-0.08-grain(p.seed,j,47)*0.22,j*Math.PI*2/7+p.seed,0);

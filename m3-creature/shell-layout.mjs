@@ -1,4 +1,4 @@
-import {rockRadius} from './stone-shape.mjs?v=20261225-macro1';
+import {rockRadius} from './stone-shape.mjs?v=20261225-gravel2';
 
 export function anchorPosition(agent,anchor) {
   const c=Math.cos(agent.angle),s=Math.sin(agent.angle);
@@ -21,6 +21,25 @@ export function findShellSlot(world,agent,stone) {
     const r=Math.sqrt(i/139),angle=i*2.399963229728653;
     const slot={front:Math.cos(angle)*r*.78*agent.scale,side:Math.sin(angle)*r*.40*agent.scale};
     if (slotFits(world,agent,stone,slot,true,neighbours)) return slot;
+  }
+  return null;
+}
+export function findDropSlot(world,agent,stone) {
+  const r=rockRadius(stone),c=Math.cos(agent.angle),s=Math.sin(agent.angle),scale=agent.scale;
+  const nearby=world.stones.flatMap(other=>{
+    if(other===stone||(!other.drop&&(other.carrier||other.grab))) return [];
+    const p=other.drop?.to??world.physicalPoses?.get(other.id)??other;
+    return Math.hypot(p.x-agent.x,p.z-agent.z)<6+2*r?[{x:p.x,z:p.z,r:rockRadius(other)}]:[];
+  });
+  const preferred=(stone.carrier?.side??0)*scale,gap=r*2+.035;
+  for(let row=0;row<6;row++) for(const column of [0,-1,1,-2,2,-3,3]) {
+    const back=1.28*scale+r+row*gap,side=preferred+column*gap;
+    const point={x:agent.x-c*back-s*side,z:agent.z-s*back+c*side};
+    const bounds=world.habitat?.bounds??world.bounds;
+    if(bounds&&(Math.abs(point.x)>bounds.x-r||Math.abs(point.z)>bounds.z-r)) continue;
+    if(world.habitat?.walkable&&!world.habitat.walkable(point.x,point.z,r+.01)) continue;
+    if(nearby.some(p=>Math.hypot(p.x-point.x,p.z-point.z)<p.r+r+.016)) continue;
+    return point;
   }
   return null;
 }
