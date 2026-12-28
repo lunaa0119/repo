@@ -1,10 +1,10 @@
 import * as T from 'three';
-import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261228-fieldbook1';
-import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261228-fieldbook1';
-import { stonePosition } from './ecosystem.mjs?v=20261228-fieldbook1';
-import {createCreatureMembrane} from './creature-material.mjs?v=20261228-fieldbook1';
-import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261228-fieldbook1';
-import {createHabitatEnvironment} from './habitat-environment.mjs?v=20261228-fieldbook1';
+import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261228-journal2';
+import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261228-journal2';
+import { stonePosition } from './ecosystem.mjs?v=20261228-journal2';
+import {createCreatureMembrane} from './creature-material.mjs?v=20261228-journal2';
+import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261228-journal2';
+import {createHabitatEnvironment} from './habitat-environment.mjs?v=20261228-journal2';
 
 // 材質與造型只負責呈現；反光色是觀察光線，不是新增生物發光能力。
 export function createSpecimenRenderer(scene, renderer) {

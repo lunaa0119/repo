@@ -1,14 +1,14 @@
 import * as T from 'three';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261228-fieldbook1';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261228-fieldbook1';
-import { groundHeight, grain } from './surface-detail.mjs?v=20261228-fieldbook1';
-import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261228-fieldbook1';
-import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261228-fieldbook1';
-import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261228-fieldbook1';
-import {macroFraming} from './visual-style.mjs?v=20261228-fieldbook1';
-import {createMacroOptics} from './macro-optics.mjs?v=20261228-fieldbook1';
-import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261228-fieldbook1';
-import {createPoolMargins} from './water-edge.mjs?v=20261228-fieldbook1';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261228-journal2';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261228-journal2';
+import { groundHeight, grain } from './surface-detail.mjs?v=20261228-journal2';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261228-journal2';
+import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261228-journal2';
+import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261228-journal2';
+import {macroFraming} from './visual-style.mjs?v=20261228-journal2';
+import {createMacroOptics} from './macro-optics.mjs?v=20261228-journal2';
+import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261228-journal2';
+import {createPoolMargins} from './water-edge.mjs?v=20261228-journal2';
 
 export function createExplorationVisual(container, session, onError) {
   const scene = new T.Scene();

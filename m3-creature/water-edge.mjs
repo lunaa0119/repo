@@ -1,5 +1,5 @@
 import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
-import {groundHeight,noise} from './terrain.mjs?v=20261228-fieldbook1';
+import {groundHeight,noise} from './terrain.mjs?v=20261228-journal2';
 
 // A shallow, terrain-conforming damp margin; no extra water enters the simulation.
 export function poolMarginGeometry(pool,radius,index=0) {

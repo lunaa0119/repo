@@ -1,8 +1,8 @@
 import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
 
 // 固定種子的地形及材質；圖像參考不直接貼到地面。
-import {grain,noise,relief} from './terrain.mjs?v=20261228-fieldbook1';
-export {grain,noise,relief,groundHeight,groundNormal,groundMeshData} from './terrain.mjs?v=20261228-fieldbook1';
+import {grain,noise,relief} from './terrain.mjs?v=20261228-journal2';
+export {grain,noise,relief,groundHeight,groundNormal,groundMeshData} from './terrain.mjs?v=20261228-journal2';
 
 function texture(canvas, colour = false) {
   const t = new T.CanvasTexture(canvas);

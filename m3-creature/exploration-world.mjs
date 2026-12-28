@@ -1,9 +1,9 @@
-import { createWorld, stepWorld, totalWater, bodyScale, shellCoverage } from './ecosystem.mjs?v=20261228-fieldbook1';
+import { createWorld, stepWorld, totalWater, bodyScale, shellCoverage } from './ecosystem.mjs?v=20261228-journal2';
 import { seededRandom } from './simulation.mjs';
-import {StoneGrid} from './shell-layout.mjs?v=20261228-fieldbook1';
-import {rockRadius} from './stone-shape.mjs?v=20261228-fieldbook1';
-import {updateDeformation,bodyCanOccupy,nearestSurfacePoint} from './body-deformation.mjs?v=20261228-fieldbook1';
-import {noise} from './terrain.mjs?v=20261228-fieldbook1';
+import {StoneGrid} from './shell-layout.mjs?v=20261228-journal2';
+import {rockRadius} from './stone-shape.mjs?v=20261228-journal2';
+import {updateDeformation,bodyCanOccupy,nearestSurfacePoint} from './body-deformation.mjs?v=20261228-journal2';
+import {noise} from './terrain.mjs?v=20261228-journal2';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const shortest = a => Math.atan2(Math.sin(a), Math.cos(a));

@@ -1,8 +1,8 @@
 import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
-import { grain, noise, relief } from './surface-detail.mjs?v=20261228-fieldbook1';
-import {carveRebarExposure} from './rebar-form.mjs?v=20261228-fieldbook1';
-import {indexSurface} from './surface-mesh.mjs?v=20261228-fieldbook1';
-import {fractureDistance,concreteRelief} from './concrete-surface.mjs?v=20261228-fieldbook1';
+import { grain, noise, relief } from './surface-detail.mjs?v=20261228-journal2';
+import {carveRebarExposure} from './rebar-form.mjs?v=20261228-journal2';
+import {indexSurface} from './surface-mesh.mjs?v=20261228-journal2';
+import {fractureDistance,concreteRelief} from './concrete-surface.mjs?v=20261228-journal2';
 
 const key=(x,y,z)=>`${x.toFixed(5)},${y.toFixed(5)},${z.toFixed(5)}`;
 function smoothNormals(geometry) {

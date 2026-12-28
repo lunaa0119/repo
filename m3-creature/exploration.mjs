@@ -1,11 +1,12 @@
-import { ExplorationSession } from './exploration-world.mjs?v=20261228-fieldbook1';
-import { createExplorationVisual } from './exploration-visual.mjs?v=20261228-fieldbook1';
-import { drawSenses } from './exploration-senses.mjs?v=20261228-fieldbook1';
-import { createSoundscape } from './soundscape.mjs?v=20261228-fieldbook1';
-import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261228-fieldbook1';
-import {steeringInput,relativeSignal,directionLabel} from './perception-control.mjs?v=20261228-fieldbook1';
-import {CAMERA,zoomCamera,moistureDirection} from './visual-style.mjs?v=20261228-fieldbook1';
-import {createExplorationMap} from './exploration-map.mjs?v=20261228-fieldbook1';
+import { ExplorationSession } from './exploration-world.mjs?v=20261228-journal2';
+import { createExplorationVisual } from './exploration-visual.mjs?v=20261228-journal2';
+import { drawSenses } from './exploration-senses.mjs?v=20261228-journal2';
+import { createSoundscape } from './soundscape.mjs?v=20261228-journal2';
+import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261228-journal2';
+import {steeringInput,relativeSignal,directionLabel} from './perception-control.mjs?v=20261228-journal2';
+import {CAMERA,zoomCamera,moistureDirection} from './visual-style.mjs?v=20261228-journal2';
+import {createExplorationMap} from './exploration-map.mjs?v=20261228-journal2';
+import {bookReturnState} from './book-overlay-state.mjs?v=20261228-journal2';
 
 const $ = id => document.getElementById(id), stage = $('landscape'), senses = $('senses');
 function fail(error) { $('error').hidden = false; $('error').textContent = `棲地未能正常載入：${error?.message ?? error}。請重新開啟此頁。`; }
@@ -15,6 +16,11 @@ const practice=new URLSearchParams(location.search).get('mode')==='practice';
 const fromIntro=['intro','book'].includes(new URLSearchParams(location.search).get('from'));
 const makeSession=()=>new ExplorationSession(415,{practice});
 let session = makeSession(), visual, started = false, paused = true, sensory = false;
+const guide=$('field-guide');
+let bookReturn={startWhenReady:guide.dataset.closedBeforeReady==='1',resume:false};
+addEventListener('stone-mu:book-open',()=>{bookReturn=bookReturnState({started,paused});resetInput();pause(true);});
+addEventListener('stone-mu:book-close',()=>{if(!started){bookReturn.startWhenReady=true;if(!$('enter').disabled)$('enter').click();}
+  else if(bookReturn.resume)pause(false);});
 const minimap=createExplorationMap($('field-map'));
 let physics;
 let yaw = session.world.agent.angle, pitch = CAMERA.pitch, zoom=CAMERA.zoom, last = performance.now(), accumulator = 0;
@@ -76,6 +82,7 @@ $('restart').onclick = () => {
   visual.reset(); pause(false);
 };
 addEventListener('keydown', event => {
+  if(guide.open)return;
   if(event.target.matches?.('input,textarea,select')&&event.code!=='Escape') return;
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(event.code)) {
     if (!started || paused) return;
@@ -165,6 +172,7 @@ function hud() {
 }
 function tick(now) {
   const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  if(guide.open){requestAnimationFrame(tick);return;}
   if (!paused && started) {
     accumulator += dt;
     while (accumulator >= 1 / 30) {
@@ -202,7 +210,7 @@ function tick(now) {
     else visual.render(session,yaw,pitch,0,true,zoom);
     minimap.draw(session,yaw,practice,{started:false});
     $('enter').disabled = false; $('enter').textContent = practice?'開始感知試走':'進入棲地';
-    if(fromIntro) $('enter').click();
+    if((fromIntro||bookReturn.startWhenReady)&&!guide.open) $('enter').click();
     last = performance.now(); requestAnimationFrame(tick);
   } catch (error) { fail(error); }
 })();

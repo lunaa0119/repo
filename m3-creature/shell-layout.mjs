@@ -1,5 +1,5 @@
-import {rockRadius} from './stone-shape.mjs?v=20261228-fieldbook1';
-import {deformAnchor,shapeOf} from './body-deformation.mjs?v=20261228-fieldbook1';
+import {rockRadius} from './stone-shape.mjs?v=20261228-journal2';
+import {deformAnchor,shapeOf} from './body-deformation.mjs?v=20261228-journal2';
 
 export function anchorPosition(agent,anchor) {
   const c=Math.cos(agent.angle),s=Math.sin(agent.angle);
