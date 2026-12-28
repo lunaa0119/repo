@@ -1,19 +1,21 @@
-import { ExplorationSession } from './exploration-world.mjs?v=20261225-canopy9d';
-import { createExplorationVisual } from './exploration-visual.mjs?v=20261225-canopy9d';
-import { drawSenses } from './exploration-senses.mjs?v=20261225-canopy9d';
-import { createSoundscape } from './soundscape.mjs?v=20261225-canopy9d';
-import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261225-canopy9d';
-import {steeringInput,relativeSignal,directionLabel} from './perception-control.mjs?v=20261225-canopy9d';
-import {CAMERA,zoomCamera,moistureDirection} from './visual-style.mjs?v=20261225-canopy9d';
+import { ExplorationSession } from './exploration-world.mjs?v=20261228-fieldbook1';
+import { createExplorationVisual } from './exploration-visual.mjs?v=20261228-fieldbook1';
+import { drawSenses } from './exploration-senses.mjs?v=20261228-fieldbook1';
+import { createSoundscape } from './soundscape.mjs?v=20261228-fieldbook1';
+import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261228-fieldbook1';
+import {steeringInput,relativeSignal,directionLabel} from './perception-control.mjs?v=20261228-fieldbook1';
+import {CAMERA,zoomCamera,moistureDirection} from './visual-style.mjs?v=20261228-fieldbook1';
+import {createExplorationMap} from './exploration-map.mjs?v=20261228-fieldbook1';
 
 const $ = id => document.getElementById(id), stage = $('landscape'), senses = $('senses');
 function fail(error) { $('error').hidden = false; $('error').textContent = `棲地未能正常載入：${error?.message ?? error}。請重新開啟此頁。`; }
 addEventListener('error', event => fail(event.error ?? event.message));
 addEventListener('unhandledrejection', event => fail(event.reason));
 const practice=new URLSearchParams(location.search).get('mode')==='practice';
-const fromIntro=new URLSearchParams(location.search).get('from')==='intro';
+const fromIntro=['intro','book'].includes(new URLSearchParams(location.search).get('from'));
 const makeSession=()=>new ExplorationSession(415,{practice});
 let session = makeSession(), visual, started = false, paused = true, sensory = false;
+const minimap=createExplorationMap($('field-map'));
 let physics;
 let yaw = session.world.agent.angle, pitch = CAMERA.pitch, zoom=CAMERA.zoom, last = performance.now(), accumulator = 0;
 const keys = new Set(), touches = new Set(); let drag = null;
@@ -33,6 +35,7 @@ function pause(next) {
   paused = next; resetInput(); accumulator = 0;
   $('pause-menu').hidden = !next; syncSound();
   if (next) $('resume').focus(); else stage.focus({ preventScroll: true });
+  if(!next&&visual){if(sensory)drawSenses(senses,session,yaw,reducedMotion);else visual.render(session,yaw,pitch,0,true,zoom);minimap.draw(session,yaw,sensory,{started});}
 }
 function toggleView(next=!sensory) {
   sensory = typeof next==='boolean'?next:!sensory; senses.hidden = !sensory;
@@ -43,12 +46,15 @@ function toggleView(next=!sensory) {
   $('sense-legend').hidden=!sensory;
   $('sense-readout').hidden=!sensory;
   $('experience').dataset.view=sensory?'sense':'landscape';
+  if(sensory)drawSenses(senses,session,yaw,reducedMotion);
+  minimap.draw(session,yaw,sensory,{started});
   if(started&&!paused) stage.focus({preventScroll:true});
 }
 $('view').onclick = () => toggleView();
 $('enter').onclick = () => {
   started = true; paused = false; $('welcome').hidden = true;
   last = performance.now(); accumulator = 0; stage.focus({ preventScroll: true });
+  minimap.draw(session,yaw,sensory,{started});
 };
 $('pause').onclick = () => pause(!paused); $('resume').onclick = () => pause(false);
 $('sound').onclick = () => { syncSound(); sound.setEnabled($('sound').getAttribute('aria-pressed') !== 'true'); };
@@ -77,6 +83,7 @@ addEventListener('keydown', event => {
   }
   if (event.repeat) return;
   if (event.code === 'KeyV' && started && !paused) toggleView();
+  if (event.code === 'KeyM' && started) minimap.toggle();
   if (event.code === 'KeyC' && started && !paused) resetLens();
   if (event.code === 'KeyH' && started && !paused) toggleInterface();
   if (event.code === 'Escape') { event.preventDefault(); pause(!paused); }
@@ -119,6 +126,7 @@ function resize() {
   const ratio = Math.min(devicePixelRatio || 1, innerWidth <= 760 ? 1.75 : 2);
   senses.width = Math.round(innerWidth * ratio); senses.height = Math.round(innerHeight * ratio);
   visual?.resize();
+  if(visual&&!sensory)visual.render(session,yaw,pitch,0,true,zoom);
 }
 addEventListener('resize', resize);
 let hudTime = -1;
@@ -169,7 +177,7 @@ function tick(now) {
     const message=moistureDirection(field);
     if($('sense-readout').textContent!==message) $('sense-readout').textContent=message;
   } else visual.render(session, yaw, pitch, dt, paused, zoom);
-  syncSound();
+  syncSound();minimap.draw(session,yaw,sensory,{started});
   if (session.world.time - hudTime > 0.12 || paused) { hud(); hudTime = session.world.time; }
   requestAnimationFrame(tick);
 }
@@ -189,6 +197,10 @@ function tick(now) {
       $('world-link').href='./exploration.html';$('world-link').textContent='探索完整棲地';
     }
     $('error').hidden=true;
+    // Show the ready scene even if a background tab defers its first animation frame.
+    if(practice)drawSenses(senses,session,yaw,reducedMotion);
+    else visual.render(session,yaw,pitch,0,true,zoom);
+    minimap.draw(session,yaw,practice,{started:false});
     $('enter').disabled = false; $('enter').textContent = practice?'開始感知試走':'進入棲地';
     if(fromIntro) $('enter').click();
     last = performance.now(); requestAnimationFrame(tick);

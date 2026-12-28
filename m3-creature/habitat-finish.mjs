@@ -1,11 +1,11 @@
 import * as T from 'three';
-import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261225-canopy9d';
-import { createTreeStem, createTreeRoot, canopySpray,mergeTreeParts,CANOPY_LEAF_COUNT } from './tree-form.mjs?v=20261225-canopy9d';
-import {createRuinSlab,createRuinPost} from './ruin-form.mjs?v=20261225-canopy9d';
-import {createConcreteMaterial,projectConcreteUV} from './concrete-material.mjs?v=20261225-canopy9d';
-import {createBarkMaterial} from './bark-material.mjs?v=20261225-canopy9d';
-import {createRebarCage,exposureProfile,exposureMask} from './rebar-form.mjs?v=20261225-canopy9d';
-import {accelerateStaticGeometry} from './spatial-acceleration.mjs?v=20261225-canopy9d';
+import { createSurfaceMaps, grain, noise, groundHeight } from './surface-detail.mjs?v=20261228-fieldbook1';
+import { createTreeStem, createTreeRoot, canopySpray,mergeTreeParts,CANOPY_LEAF_COUNT } from './tree-form.mjs?v=20261228-fieldbook1';
+import {createRuinSlab,createRuinPost} from './ruin-form.mjs?v=20261228-fieldbook1';
+import {createConcreteMaterial,projectConcreteUV} from './concrete-material.mjs?v=20261228-fieldbook1';
+import {createBarkMaterial} from './bark-material.mjs?v=20261228-fieldbook1';
+import {createRebarCage,exposureProfile,exposureMask} from './rebar-form.mjs?v=20261228-fieldbook1';
+import {accelerateStaticGeometry} from './spatial-acceleration.mjs?v=20261228-fieldbook1';
 
 function mossTexture() {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
@@ -27,7 +27,6 @@ export function createHabitatFinish(scene, session, renderer) {
   const concrete = createConcreteMaterial(anisotropy);
   const rust = new T.MeshStandardMaterial({ ...createSurfaceMaps('rust',anisotropy),color: '#e2d7c8',vertexColors:true,
     roughness: .92, bumpScale: .0015, metalness: .17,envMapIntensity:.45 });
-  const crackMaterial = new T.LineBasicMaterial({ color: '#323931', transparent:true, opacity:.5 });
   const moss = new T.MeshStandardMaterial({ map: mossTexture(), transparent: true, alphaTest: 0.12,
     roughness: 1, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
   const aggregate = new T.MeshStandardMaterial({ color: '#e0e0e0', roughness: .96,flatShading:true,envMapIntensity:.5 });
@@ -40,7 +39,7 @@ export function createHabitatFinish(scene, session, renderer) {
   // 邊角缺損、磨圓、部分埋入地面的殘片；與通行邊界使用相同位置與角度。
   session.fragments.forEach((p, i) => {
     const group = new T.Group(); group.position.set(p.x, p.bottom ?? -0.12, p.z); group.rotation.y = -p.angle;
-    const geo = accelerateStaticGeometry(projectConcreteUV(createRuinSlab(p,i)));
+    const geo = accelerateStaticGeometry(projectConcreteUV(createRuinSlab(p,i),{bounds:p,seed:i}));
     const sampleMesh=new T.Mesh(geo), probe=new T.Raycaster();
     probe.firstHitOnly=true;
     sampleMesh.updateMatrixWorld();
@@ -48,7 +47,7 @@ export function createHabitatFinish(scene, session, renderer) {
       return probe.intersectObject(sampleMesh,false)[0]?.point.y;}
     const slab = new T.Mesh(geo, concrete); slab.castShadow = slab.receiveShadow = true;
     group.add(slab); blockers.push(slab);
-    const count=Math.min(820,Math.max(150,Math.round((p.w*p.d+2*p.w*p.h+2*p.d*p.h)*22)));
+    const count=Math.min(520,Math.max(100,Math.round((p.w*p.d+2*p.w*p.h+2*p.d*p.h)*14)));
     const embedded = new T.InstancedMesh(aggregateGeometry, aggregate, count);
     const exposure=exposureProfile(p,i);
     const aggregateColour=new T.Color(),up=new T.Vector3(0,1,0);
@@ -64,24 +63,16 @@ export function createHabitatFinish(scene, session, renderer) {
         const front=exposure.top?hit.face.normal.y>.5:hit.face.normal.z>.5;
         const broken=front&&exposureMask(exposure,hit.point.x,exposure.top?hit.point.z:hit.point.y)>.12;
         const coarse=broken&&grain(i,j,142)>.94;
-        const size=coarse?.012+grain(i,j,19)*.012:.0035+grain(i,j,19)**2*.0105;
+        const size=coarse?.012+grain(i,j,19)*.012:.0025+grain(i,j,19)**2*.006;
         const fractured=1-Math.abs(hit.face.normal.y),burial=.25+(1-fractured)*.14;
         dummy.position.copy(hit.point).addScaledVector(hit.face.normal,-size*burial);
         dummy.quaternion.setFromUnitVectors(up,hit.face.normal).multiply(new T.Quaternion().setFromAxisAngle(up,j*2.4));
-        dummy.scale.set(size*(.8+grain(i,j,56)*.5),size*(.85+grain(i,j,57)*.4),size*(.7+grain(i,j,53)*.7));
+        dummy.scale.setScalar(broken||fractured>.35?1:grain(i,j,148)>.84?1:0);
+        dummy.scale.multiply(new T.Vector3(size*(.8+grain(i,j,56)*.5),size*(.85+grain(i,j,57)*.4),size*(.7+grain(i,j,53)*.7)));
       } else {dummy.position.set(0,-2,0);dummy.scale.setScalar(0);}
       dummy.updateMatrix();embedded.setMatrixAt(j,dummy.matrix);
       aggregateColour.setHSL(.6,.008,.40+grain(i,j,58)*.22);embedded.setColorAt(j,aggregateColour);
     } embedded.castShadow=embedded.receiveShadow=true; group.add(embedded);
-    for (let j = 0; j < 3; j++) {
-      const points = [];
-      const start = (grain(i,j,21) - 0.5) * p.w * 0.65;
-      for (let k = 0; k <= 14; k++) {
-        const x=start+(grain(i,k+j*16,24)-.5)*.14,z=(k/14-.5)*p.d*.82,top=topAt(x,z);
-        if(top!==undefined) points.push(new T.Vector3(x,top+.0015,z));
-      }
-      if(points.length>1) group.add(new T.Line(new T.BufferGeometry().setFromPoints(points),crackMaterial));
-    }
     const cage=new T.Mesh(createRebarCage(p,i),rust);cage.castShadow=cage.receiveShadow=true;group.add(cage);
     for (let j = 0; j < 5; j++) {
       const x = (j / 4 - .5) * p.w*.72+(grain(i,j,61)-.5)*p.w*.06;
@@ -334,7 +325,7 @@ export function addLayeredMist(scene, time) {
             return mix(mix(mistHash(i),mistHash(i+vec2(1,0)),f.x),mix(mistHash(i+vec2(0,1)),mistHash(i+vec2(1,1)),f.x),f.y);
           }\n` + shader.fragmentShader;
         shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
-          float mistDepth = max(0.0,vFogDepth-3.8);
+          float mistDepth = max(0.0,vFogDepth-6.0);
           float lowMist = 0.85+0.55*exp(-max(0.0,vMistPoint.y)*0.5);
           vec2 bankPosition=vMistPoint.xz*.13+vec2(uMistTime*.014,-uMistTime*.009);
           float bank=mistNoise(bankPosition)*.6+mistNoise(bankPosition*2.1+9.0)*.4;

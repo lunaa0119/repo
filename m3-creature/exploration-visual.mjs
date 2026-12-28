@@ -1,13 +1,14 @@
 import * as T from 'three';
-import { createDetailedHabitat } from './habitat-detail.mjs?v=20261225-canopy9d';
-import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261225-canopy9d';
-import { groundHeight, grain } from './surface-detail.mjs?v=20261225-canopy9d';
-import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261225-canopy9d';
-import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261225-canopy9d';
-import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261225-canopy9d';
-import {macroFraming} from './visual-style.mjs?v=20261225-canopy9d';
-import {createMacroOptics} from './macro-optics.mjs?v=20261225-canopy9d';
-import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261225-canopy9d';
+import { createDetailedHabitat } from './habitat-detail.mjs?v=20261228-fieldbook1';
+import { createSpecimenRenderer } from './specimen-visual.mjs?v=20261228-fieldbook1';
+import { groundHeight, grain } from './surface-detail.mjs?v=20261228-fieldbook1';
+import {createTentacleRenderer} from './tentacle-visual.mjs?v=20261228-fieldbook1';
+import { createHabitatFinish, addLayeredMist, createMistBanks } from './habitat-finish.mjs?v=20261228-fieldbook1';
+import {createHabitatFeedback} from './habitat-feedback.mjs?v=20261228-fieldbook1';
+import {macroFraming} from './visual-style.mjs?v=20261228-fieldbook1';
+import {createMacroOptics} from './macro-optics.mjs?v=20261228-fieldbook1';
+import {FOREST_LIGHT as light} from './forest-light.mjs?v=20261228-fieldbook1';
+import {createPoolMargins} from './water-edge.mjs?v=20261228-fieldbook1';
 
 export function createExplorationVisual(container, session, onError) {
   const scene = new T.Scene();
@@ -52,6 +53,7 @@ export function createExplorationVisual(container, session, onError) {
     mesh.position.set(p.x, groundHeight(p.x, p.z) + 0.01, p.z); mesh.receiveShadow = true; mesh.userData.radius=NaN;scene.add(mesh);
     return mesh;
   });
+  const poolMargins=createPoolMargins(scene,session);
   // 看得到的落石與感知波紋共用事件來源。
   const falling = new T.Mesh(new T.IcosahedronGeometry(0.12, 1), habitat.stoneMaterial);
   falling.castShadow = true; falling.visible = false; scene.add(falling);
@@ -71,7 +73,7 @@ export function createExplorationVisual(container, session, onError) {
     mistTime.value = w.time;
     finish.update(w.time,a);mistBanks.update(current);
     if (visualTime !== w.time) {
-      specimens.sync(w); habitat.sync(w); tentacles.sync(w); feedback.sync(current); visualTime = w.time;
+      specimens.sync(w); habitat.sync(w); tentacles.sync(w); feedback.sync(current);poolMargins.sync(current); visualTime = w.time;
       current.pools.forEach((p, i) => {
         pools[i].visible = p.water > 1;
         const mesh=pools[i],radius=current.poolRadius(p);mesh.scale.set(radius,1,radius);

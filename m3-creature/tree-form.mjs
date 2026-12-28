@@ -27,15 +27,15 @@ export function canopySpray(seed=0,cluster=0) {
   const site=crownSites(seed)[cluster],origin=new T.Vector3(site.x,site.y-6.5,site.z);
   const shoots=[],leaves=[];
   for(let arm=0;arm<7;arm++) {
-    const a=(site.angle??seed*1.7)+(arm-3)*.72+Math.sin(seed*7+cluster+arm)*.17;
-    const reach=1.35+.55*(.5+.5*Math.sin(seed*3+cluster*2+arm*5));
+    const a=(site.angle??seed*1.7)+(arm-3)*.60+Math.sin(seed*7+cluster+arm)*.33;
+    const reach=.95+1.2*(.5+.5*Math.sin(seed*3+cluster*2+arm*5));
     const end=origin.clone().add(new T.Vector3(Math.cos(a)*reach,.16+Math.sin(arm+seed)*.28,Math.sin(a)*reach));
     const middle=origin.clone().lerp(end,.52);middle.y-=.09;
     const curve=new T.CatmullRomCurve3([origin,middle,end]);shoots.push([origin,middle,end]);
     for(let j=0;j<8;j++) {
       const t=.21+j*.104,point=curve.getPointAt(t),side=j%2?1:-1;
       leaves.push({point,yaw:Math.PI/2-a+side*(.65+j*.055),pitch:-.16+Math.sin(j*3+seed)*.19,
-        roll:side*(.08+j*.018),size:.46+.20*(1-t)+.075*Math.sin(seed+arm*2+j)**2,arm,j,t});
+        roll:side*(.08+j*.018),size:(.39+.20*(1-t)+.075*Math.sin(seed+arm*2+j)**2)*(.8+.25*Math.sin(seed+arm+cluster)**2),arm,j,t});
     }
     leaves.push({point:end,yaw:Math.PI/2-a,pitch:-.2,roll:0,size:.52,arm,j:8,t:1});
   }
@@ -140,6 +140,10 @@ export function createTreeRoot(seed=0,heightAt=()=>0,length=2.8,baseRadius=.21) 
   for(let side=0;side<2;side++) {
     const t=.34+side*.2,x=length*t,z=Math.sin(seed*1.9)*.19*t;
     sweep({x,z},{x:length*(.8+side*.12),z:z+(side?-.65:.7)*(.7+baseRadius)},baseRadius*(side?.28:.38),seed+side+9,true);
+  }
+  for(let side=0;side<3;side++){
+    const t=.48+side*.13,x=length*t,z=Math.sin(seed*1.9)*.19*t;
+    sweep({x,z},{x:x+length*.20,z:z+(side%2?-.45:.36)},baseRadius*.085,seed+side+24,true);
   }
   return mergeTreeParts(parts);
 }

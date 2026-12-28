@@ -1,7 +1,8 @@
 import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
-import { grain, noise, relief } from './surface-detail.mjs?v=20261225-canopy9d';
-import {carveRebarExposure} from './rebar-form.mjs?v=20261225-canopy9d';
-import {indexSurface} from './surface-mesh.mjs?v=20261225-canopy9d';
+import { grain, noise, relief } from './surface-detail.mjs?v=20261228-fieldbook1';
+import {carveRebarExposure} from './rebar-form.mjs?v=20261228-fieldbook1';
+import {indexSurface} from './surface-mesh.mjs?v=20261228-fieldbook1';
+import {fractureDistance,concreteRelief} from './concrete-surface.mjs?v=20261228-fieldbook1';
 
 const key=(x,y,z)=>`${x.toFixed(5)},${y.toFixed(5)},${z.toFixed(5)}`;
 function smoothNormals(geometry) {
@@ -27,7 +28,9 @@ function roughSurface(coarse,bounds,seed) {
   const midpoint=(a,b)=>a.map((v,i)=>(v+b[i])*.5);
   while(stack.length) {
     const [a,b,c]=stack.pop(),ab=distance(a,b),bc=distance(b,c),ca=distance(c,a);
-    if(Math.max(ab,bc,ca)>.115**2) {
+    const mx=(a[0]+b[0]+c[0])/3,mz=(a[2]+b[2]+c[2])/3;
+    const nearCrack=(a[4]+b[4]+c[4])>1.8&&fractureDistance(mx,mz,bounds,seed)<.14;
+    if(Math.max(ab,bc,ca)>(nearCrack?.028:.115)**2) {
       if(ab>=bc&&ab>=ca) {const m=midpoint(a,b);stack.push([a,m,c],[m,b,c]);}
       else if(bc>=ca) {const m=midpoint(b,c);stack.push([a,b,m],[a,m,c]);}
       else {const m=midpoint(c,a);stack.push([a,b,m],[m,b,c]);}
@@ -35,10 +38,7 @@ function roughSurface(coarse,bounds,seed) {
     }
     for(const v of [a,b,c]) {
       const [x,y,z,nx,ny,nz,u,t]=v,length=Math.hypot(nx,ny,nz)||1;
-      const grain=relief(x*5.1+z*1.7,y*5.3+z*2.2,seed+930);
-      const pores=noise(x*19+z*3,y*19+z*5,seed+144);
-      const pockets=noise(x*8.7+z*2.9,y*8.7+z*5.2,seed+762);
-      const depth=.004+grain*.010+Math.max(0,.42-pores)*.045+Math.max(0,.36-pockets)*.09;
+      const {depth}=concreteRelief(x,y,z,{x:nx/length,y:ny/length,z:nz/length},bounds,seed);
       position.push(Math.max(-bounds.w/2,Math.min(bounds.w/2,x-nx/length*depth)),
         Math.max(0,Math.min(bounds.h,y-ny/length*depth)),Math.max(-bounds.d/2,Math.min(bounds.d/2,z-nz/length*depth)));
       texcoords.push(u,t);
@@ -75,8 +75,10 @@ export function createRuinSlab(p, seed = 0,{detail=true}={}) {
     const erosion = relief(x * 3.8 + seed * 8, z * 4.2 + y * 2.5, seed + 412);
     const breakage=relief(x/p.w*4+seed*3,z/p.d*3,seed+617);
     const top = Math.max(0, Math.min(1, y / p.h));
+    const edge=Math.max(Math.abs(x)/(p.w*.5),Math.abs(z)/(p.d*.5));
+    const damaged=Math.max(0,Math.min(1,(edge-.72)/.24));
     position.setXYZ(i, Math.max(-p.w / 2, Math.min(p.w / 2, x)),
-      Math.max(0, Math.min(p.h, y - top * (.018 + erosion*.045 + breakage*p.h*.32))),
+      Math.max(0, Math.min(p.h, y - top * (.006 + erosion*.012 + breakage*p.h*.25*damaged))),
       Math.max(-p.d / 2, Math.min(p.d / 2, z)));
   }
   geometry.computeVertexNormals(); geometry.computeBoundingBox();

@@ -1,7 +1,7 @@
 // 只計算畫面的承托與凹陷；不改動行為、水量或石頭的水平座標。
-import { stonePosition, BODY_FOOTPRINT } from './ecosystem.mjs?v=20261225-canopy9d';
-import {rockBounds,rockRadius,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261225-canopy9d';
-import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261225-canopy9d';
+import { stonePosition, BODY_FOOTPRINT } from './ecosystem.mjs?v=20261228-fieldbook1';
+import {rockBounds,rockRadius,rockRotation,rotatedRockSamples} from './stone-shape.mjs?v=20261228-fieldbook1';
+import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261228-fieldbook1';
 
 export const BODY_PROFILE = Object.freeze({ ...BODY_FOOTPRINT, height: 0.125, floor: 0.008 });
 const ease = t => { const p = Math.max(0, Math.min(1, t)); return p * p * (3 - 2 * p); };
@@ -116,12 +116,12 @@ export function bodyHeightAt(agent, x, z) {
 }
 
 export function shellLoad(stone, agent, position) {
-  const radius = Math.max(0.035, stone.size * 0.82);
+  const radius = Math.max(0.035, stone.size * 0.93);
   let weight = stone.carrier ? 1 : 0;
   if (stone.grab) weight = ease((stone.grab.age / stone.grab.duration - 0.68) / 0.32);
   if (stone.drop) weight = 1 - ease(stone.drop.age / stone.drop.landTime);
   return { x: position.x, z: position.z, radius,
-    depth: Math.min(0.035, 0.012 * stone.size / 0.18*(stone.size>=.19?1.6:1)) * agent.scale * weight };
+    depth: Math.min(0.043, 0.016 * stone.size / 0.18*(stone.size>=.19?1.6:1)) * agent.scale * weight };
 }
 
 export function shellSupport(world, stone, p, groundAt = () => 0) {

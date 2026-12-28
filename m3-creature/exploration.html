@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1c2023">
   <title>石殻姆 · 棲地漫遊</title>
-  <link rel="stylesheet" href="./exploration.css?v=20261225-canopy9d">
+  <link rel="stylesheet" href="./exploration.css?v=20261228-fieldbook1">
   <script type="importmap">{"imports":{"three":"../m2-species/vendor/three.module.js?v=chunks2"}}</script>
 </head>
 <body>
@@ -18,8 +18,14 @@
       <button id="sound" aria-pressed="false">開啟聲音</button>
       <button id="pause" aria-label="暫停與操作說明">暫停 <kbd>Esc</kbd></button>
       <button id="interface" aria-pressed="false" title="H 顯示或收起畫面資訊">收起資訊 · H</button>
+      <a href="./fieldbook.html" aria-label="翻閱生態觀察手冊">觀察手冊</a>
       <a id="world-link" href="./exploration.html?mode=practice">感知試走</a>
     </nav>
+    <details id="field-map" class="field-map" open>
+      <summary aria-label="收合或展開右上角小地圖"><span class="map-title">探索手繪圖</span><span class="map-toggle">M ↕</span></summary>
+      <canvas width="200" height="200" aria-label="已探索的棲地、發現的水源與目前朝向"></canvas>
+      <p class="map-caption">紫：位置　藍：已發現的水源</p>
+    </details>
     <div id="view-caption" class="view-caption">第三人稱 · 看見棲地</div>
     <div id="sense-legend" class="sense-legend" hidden><span class="wet-key">綠光 · 濕氣方向</span><span class="wave-key">紫波 · 震動來源</span><span class="touch-key">暖光 · 碰觸建材</span><small>開啟聲音可辨左右；V 隨時切換第三人稱</small></div>
     <p id="sense-readout" class="sense-readout" hidden>濕氣方向尚不明顯</p>
@@ -41,7 +47,7 @@
         <h2 id="welcome-title">水在此暫留</h2>
         <p id="welcome-copy">穿過碎片與縫隙，接近濕氣。<br>水分讓身體舒展，乾旱讓牠微縮。<br>沒有終點，雨會再來。</p>
         <button id="enter" class="primary" disabled>正在準備棲地…</button>
-        <p><a href="./intro-preview.html?view=cinema-v3">觀看開場片段</a> · <a id="area-link" href="./exploration.html?mode=practice">先試感知操作</a></p>
+        <p><a href="./fieldbook.html">翻閱生態觀察手冊</a> · <a id="area-link" href="./exploration.html?mode=practice">先試感知操作</a></p>
         <p class="help">W/S 前後 · A/D 轉身 · V 切換視角<br>拖曳轉向，滾輪調整遠近；C 鏡頭回正，H 收起資訊。<br>感知時上方是前方，循綠光接近濕氣；碰到水便會吸收。</p>
         <a href="./">回到觀察室</a>
         <a href="./start.html">回到旅程入口</a>
@@ -74,7 +80,7 @@
       addEventListener('error',unavailable,true);
       addEventListener('unhandledrejection',unavailable);
       const program=document.createElement('script');program.type='module';
-      program.src='./exploration.mjs?v=20261225-canopy9d';
+      program.src='./exploration.mjs?v=20261228-fieldbook1';
       program.addEventListener('error',unavailable);document.body.append(program);
     })();
   </script>
