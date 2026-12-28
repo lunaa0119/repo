@@ -3,7 +3,7 @@ const dialog=document.getElementById('field-guide'),frame=document.getElementByI
 function showBook(){
  if(dialog.open)return;dialog.dataset.opened='1';dialog.dataset.closedBeforeReady='0';
  dispatchEvent(new CustomEvent('stone-mu:book-open'));
- if(!frame.getAttribute('src'))frame.src='./fieldbook.html?embedded=1&v=20261228-journal2b';
+ if(!frame.getAttribute('src'))frame.src='./fieldbook.html?embedded=1&v=journal3';
  dialog.showModal();document.documentElement.classList.add('book-active');
 }
 function closeBook(mode='resume'){

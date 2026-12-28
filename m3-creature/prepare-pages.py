@@ -32,6 +32,7 @@ def main():
         "bark-material.mjs", "rebar-form.mjs", "spatial-acceleration.mjs",
         "habitat-environment.mjs", "surface-mesh.mjs",
         "forest-light.mjs", "concrete-surface.mjs", "water-edge.mjs", "moss-growth.mjs", "moss-fronds.mjs",
+        "vendor/stpageflip-2.0.7/page-flip.mjs", "vendor/stpageflip-2.0.7/LICENSE", "vendor/stpageflip-2.0.7/README.md",
         "vendor/three-mesh-bvh-0.10.1/index.mjs", "vendor/three-mesh-bvh-0.10.1/LICENSE", "vendor/three-mesh-bvh-0.10.1/README.md",
         "vendor/rapier-0.21.0/rapier.mjs", "vendor/rapier-0.21.0/LICENSE", "vendor/rapier-0.21.0/README.md",
     )]

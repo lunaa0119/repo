@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DiscoveryMap,createExplorationMap} from './exploration-map.mjs';
-import {turnShape,leafIndex,LEAVES,BOOK_ENTRY} from './fieldbook-model.mjs';
+import {leafIndex,LEAVES,BOOK_ENTRY} from './fieldbook-model.mjs';
 import {fractureDistance,concreteRelief} from './concrete-surface.mjs';
 import {poolMarginGeometry} from './water-edge.mjs';
 import {groundHeight} from './terrain.mjs';
@@ -24,12 +24,8 @@ test('感知小圖不讀取地形、水窪或樹的位置，也不揭露探索�
  try{const map=createExplorationMap(panel);map.draw(session,0,true);assert.equal(map.knowledge.seen.size,0);assert.equal(panel.dataset.mode,'sense');assert.ok(calls.some(c=>c[0]==='arc'));}
  finally{if(saved===undefined)delete globalThis.devicePixelRatio;else globalThis.devicePixelRatio=saved;}
 });
-test('翻頁前後貼齊書脊，中途連續彎曲，範圍外輸入不能翻出末頁',()=>{
+test('章節輸入不超出首末頁，出口連回棲地',()=>{
  assert.equal(leafIndex(-5),0);assert.equal(leafIndex(999),LEAVES.length-1);assert.equal(leafIndex(NaN),0);
- for(const p of [0,.2,.5,.8,1]){const strips=turnShape(p);assert.equal(strips.length,10);assert.equal(strips[0].x,0);assert.equal(strips[0].z,0);
-  assert.ok(strips.every(s=>Object.values(s).every(Number.isFinite)));
-  for(let i=1;i<strips.length;i++)assert.ok(Math.abs(Math.hypot(strips[i].x-strips[i-1].x,strips[i].z-strips[i-1].z)-.1)<1e-10);}
- assert.ok(turnShape(0).every(s=>Math.abs(s.z)<1e-10));assert.ok(turnShape(1).every(s=>Math.abs(s.z)<1e-10));
  assert.equal(new URL(BOOK_ENTRY,'https://example.test/m3-creature/').searchParams.get('from'),'book');
 });
 test('灰漿完整面與邊緣的起伏分層，裂縫使用連續深度場',()=>{

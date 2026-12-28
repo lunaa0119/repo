@@ -11,11 +11,11 @@ export function drawSenses(canvas,session,yaw,reducedMotion=false) {
     const x=cx+Math.sin(b.angle)*r*1.04,y=cy-Math.cos(b.angle)*r*.88;
     const size=r*(.3+b.strength*.26),g=ctx.createRadialGradient(x,y,0,x,y,size);
     const alpha=b.strength*.09*Math.min(1,field.contrast/.1)+field.ambient*.004;
-    g.addColorStop(0,`rgba(138,202,161,${alpha})`);g.addColorStop(.5,`rgba(68,148,133,${alpha*.5})`);g.addColorStop(1,'rgba(0,0,0,0)');
+    g.addColorStop(0,`rgba(215,188,235,${alpha})`);g.addColorStop(.5,`rgba(138,106,163,${alpha*.5})`);g.addColorStop(1,'rgba(0,0,0,0)');
     ctx.fillStyle=g;ctx.fillRect(x-size,y-size,size*2,size*2);
     // 連續外緣光帶只表現濕度方向，不是環境輪廓。
     if(b.strength>.18&&field.contrast>.035) {
-      ctx.strokeStyle=`rgba(156,214,179,${b.strength*.4})`;ctx.lineWidth=2*unit;
+      ctx.strokeStyle=`rgba(199,173,219,${b.strength*.4})`;ctx.lineWidth=2*unit;
       ctx.beginPath();ctx.ellipse(cx,cy,r*1.05,r*.89,0,b.angle-Math.PI/2-.09,b.angle-Math.PI/2+.09);ctx.stroke();
     }
   }
@@ -24,12 +24,13 @@ export function drawSenses(canvas,session,yaw,reducedMotion=false) {
     if (signal.distance>13||age<0||age>3) continue;
     const strength=pulse.strength*(1-signal.distance/13)*(1-age/3);
     const x=cx+Math.sin(signal.angle)*r*.94,y=cy-Math.cos(signal.angle)*r*.83;
-    ctx.strokeStyle=`rgba(206,174,226,${Math.min(.85,strength*.65)})`;ctx.lineWidth=1.6*unit;
+    ctx.strokeStyle=`rgba(206,174,226,${Math.min(.85,strength*.65)})`;ctx.lineWidth=1.6*unit;ctx.setLineDash([7*unit,5*unit]);
     for(let j=0;j<3;j++) {
       const radius=r*(.035+(reducedMotion?.12:age*.11)+j*.045);
       ctx.beginPath();ctx.ellipse(x,y,radius,radius*.6,0,0,Math.PI*2);ctx.stroke();
     }
   }
+  ctx.setLineDash([]);
   const touching=session.touch,age=touching?time-touching.born:Infinity;
   if (age<.65) {
     const {angle}=relativeSignal(touching,a,yaw);

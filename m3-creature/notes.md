@@ -616,3 +616,7 @@ AI：Codex；2026-10-22；採用範圍：課程要求核對、既有程式檢查
 - 功能527cebe已推送main；Pages 969297055834358db0c48f4b090564509b1be747，API確認built且error.message=null。發布包165檔與部署工作樹及來源對應檔逐檔一致；14個公開檔（含四張插圖）下載與SHA-256通過，共11,350,669 bytes。
 - Chrome正式頁顯示新版活頁手冊與生命插畫，收起後同一URL顯示170mL、觸手托起3顆石頭；工具列重開保留leaf=3，最後回封面。初次載入後console0可見訊息。原生AX及畫面更新曾延遲，公開載入速度未量測；setValue未更動滑桿值，不聲稱該輸入已驗收。手機、拖曳、FPS與最終美術仍待本人試玩。
 - 正式網址：https://lunaa0119.github.io/repo/m3-creature/exploration.html?book=1&v=20261228-journal2 。正式截圖：/Users/huangyujia/Pictures/石殼姆手冊草稿/新版公開實作-journal2.png。最後僅補發布紀錄，未再更動已發布程式。AI採用範圍同README journal2段，未代寫本人反思。
+
+### 2026-12-28｜柔頁手冊
+
+原本桌機每次翻頁建立十條雙面紙片。新版先排好十二頁，拖曳時由 StPageFlip 計算折角，停止翻動後跳過重畫。窄螢幕採六張單頁。以 Chrome 驗證桌機實際拖曳、切章、滑桿到分離狀態、感震按鈕、收放保留章節及 390px 排版切換。101 項專案測試通過。
