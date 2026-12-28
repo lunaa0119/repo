@@ -1,4 +1,4 @@
-import {grain,noise} from './terrain.mjs?v=20261228-fieldbook1';
+import {grain,noise} from './terrain.mjs?v=20261228-journal2';
 
 // A few continuous fractures; the same distance field drives geometry and tint.
 // Most of the slab stays intact instead of receiving uniformly coarse aggregate.

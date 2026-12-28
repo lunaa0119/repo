@@ -22,7 +22,7 @@ def main():
         "stone-weight.mjs", "tentacle-motion.mjs", "tentacle-visual.mjs",
         "intro-preview.html",
         "perception-control.mjs",
-        "start.html", "fieldbook.html", "fieldbook.css", "fieldbook.mjs", "fieldbook-art.mjs", "fieldbook-model.mjs", "exploration-map.mjs",
+        "start.html", "fieldbook.html", "fieldbook.css", "fieldbook.mjs", "fieldbook-art.mjs", "fieldbook-model.mjs", "exploration-map.mjs", "fieldbook-overlay.mjs", "book-overlay-state.mjs",
         "visual-style.mjs", "macro-optics.mjs", "ruin-form.mjs",
         "terrain.mjs",
         "ground-gravel.mjs",
@@ -31,7 +31,7 @@ def main():
         "body-deformation.mjs", "volumetric-light.mjs",
         "bark-material.mjs", "rebar-form.mjs", "spatial-acceleration.mjs",
         "habitat-environment.mjs", "surface-mesh.mjs",
-        "forest-light.mjs", "concrete-surface.mjs", "water-edge.mjs",
+        "forest-light.mjs", "concrete-surface.mjs", "water-edge.mjs", "moss-growth.mjs", "moss-fronds.mjs",
         "vendor/three-mesh-bvh-0.10.1/index.mjs", "vendor/three-mesh-bvh-0.10.1/LICENSE", "vendor/three-mesh-bvh-0.10.1/README.md",
         "vendor/rapier-0.21.0/rapier.mjs", "vendor/rapier-0.21.0/LICENSE", "vendor/rapier-0.21.0/README.md",
     )]

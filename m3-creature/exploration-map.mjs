@@ -1,4 +1,4 @@
-import {humiditySignals,relativeSignal} from './perception-control.mjs?v=20261228-fieldbook1';
+import {humiditySignals,relativeSignal} from './perception-control.mjs?v=20261228-journal2';
 
 // Discovery is player knowledge, kept outside the biological simulation.
 export class DiscoveryMap {

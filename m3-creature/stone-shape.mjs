@@ -1,5 +1,5 @@
 import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
-import {grain,relief} from './surface-detail.mjs?v=20261228-fieldbook1';
+import {grain,relief} from './surface-detail.mjs?v=20261228-journal2';
 
 const geometries=[],samples=[],verticalBounds=[],scaledCache=new WeakMap();
 export function rockGeometry(variant) {
