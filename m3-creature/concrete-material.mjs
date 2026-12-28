@@ -1,6 +1,7 @@
 import * as T from '../m2-species/vendor/three.module.js?v=chunks2';
-import {noise} from './terrain.mjs?v=20261225-canopy9d';
-import {indexSurface} from './surface-mesh.mjs?v=20261225-canopy9d';
+import {noise} from './terrain.mjs?v=20261228-fieldbook1';
+import {indexSurface} from './surface-mesh.mjs?v=20261228-fieldbook1';
+import {fractureDistance} from './concrete-surface.mjs?v=20261228-fieldbook1';
 
 // Poly Haven / Rob Tuytel, Concrete Floor 02 (CC0). Local assets, no runtime CDN.
 export function createConcreteMaterial(anisotropy=4) {
@@ -17,21 +18,36 @@ export function createConcreteMaterial(anisotropy=4) {
   const material=new T.MeshStandardMaterial({map,normalMap,roughnessMap:arm,aoMap:arm,vertexColors:true,
     color:'#e2e2e2',roughness:1,metalness:0,normalScale:new T.Vector2(.85,.85),aoMapIntensity:.60,envMapIntensity:.65});
   material.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 vConcretePoint;\n'+shader.vertexShader;
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvConcretePoint=position;');
-    shader.fragmentShader='varying vec3 vConcretePoint;\n'+shader.fragmentShader;
+    shader.vertexShader='varying vec3 vConcretePoint; varying vec3 vConcreteNormal;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvConcretePoint=position;vConcreteNormal=normal;');
+    shader.fragmentShader=`varying vec3 vConcretePoint; varying vec3 vConcreteNormal;
+      vec2 mortarHash(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
+      float mortarPores(vec2 p){vec2 cell=floor(p),f=fract(p),rnd=mortarHash(cell);
+        float d=length(f-(.24+rnd*.52)),radius=.065+rnd.x*.10,aa=max(.012,fwidth(d));
+        return (1.-smoothstep(radius-aa,radius+aa,d))*step(.77,rnd.y);}
+      `+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
       // Neutral pale mortar; scan luminance still supplies fine mineral variation.
       float mortarLuma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
       float mortarValue=clamp(.43+(mortarLuma-.2)*.38,.33,.59);
-      diffuseColor.rgb=vec3(mortarValue);`);
+      vec3 faceNormal=abs(normalize(vConcreteNormal));
+      vec2 mortarUV=faceNormal.y>=max(faceNormal.x,faceNormal.z)?vConcretePoint.xz:
+        (faceNormal.x>faceNormal.z?vConcretePoint.zy:vConcretePoint.xy);
+      float tinyPores=mortarPores(mortarUV*105.)*.75+mortarPores(mortarUV*49.+7.)*.25;
+      diffuseColor.rgb=vec3(mortarValue)*(1.-tinyPores*.24);`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      // Derivative surface gradient gives tiny pores their own grazing-light response.
+      float mortarHeight=-tinyPores*.00022;
+      vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
+      vec3 rx=cross(sy,normal),ry=cross(normal,sx);float mortarDet=dot(sx,rx);
+      if(abs(mortarDet)>1.e-12)normal=normalize(abs(mortarDet)*normal-sign(mortarDet)*(dFdx(mortarHeight)*rx+dFdy(mortarHeight)*ry));`);
   };
-  material.customProgramCacheKey=()=> 'stone-mu-pale-fine-concrete-v2';return material;
+  material.customProgramCacheKey=()=> 'stone-mu-pale-porous-concrete-v3';return material;
 }
 
 // Use one two-unit tile on all faces: extruded side walls otherwise stretch a
 // single strip of texture across an entire slab. Geometry and normals stay intact.
-export function projectConcreteUV(geometry) {
+export function projectConcreteUV(geometry,{bounds,seed=0}={}) {
   const geo=geometry.index?geometry.toNonIndexed():geometry;
   if(geo!==geometry)geometry.dispose();
   const p=geo.attributes.position,n=geo.attributes.normal,uv=new Float32Array(p.count*2);
@@ -53,6 +69,7 @@ export function projectConcreteUV(geometry) {
     const exposed=1-Math.abs(n.getY(i)),brightness=.94+noise(x*5+z,y*4+z*2,819)*.07;
     c.setScalar(brightness*(1-damp*.11));
     c.lerp(new T.Color(.52,.52,.52),damp*stain*.10+exposed*.025);
+    if(bounds&&n.getY(i)>.55){const crack=Math.exp(-((fractureDistance(x,z,bounds,seed)/.026)**2));c.multiplyScalar(1-crack*.30);}
     colours.set([c.r,c.g,c.b],i*3);
   }
   geo.setAttribute('color',new T.BufferAttribute(colours,3));return indexSurface(geo);

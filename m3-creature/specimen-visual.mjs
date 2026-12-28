@@ -1,10 +1,10 @@
 import * as T from 'three';
-import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261225-canopy9d';
-import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261225-canopy9d';
-import { stonePosition } from './ecosystem.mjs?v=20261225-canopy9d';
-import {createCreatureMembrane} from './creature-material.mjs?v=20261225-canopy9d';
-import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261225-canopy9d';
-import {createHabitatEnvironment} from './habitat-environment.mjs?v=20261225-canopy9d';
+import { createSurfaceMaps, groundHeight, softContactTexture } from './surface-detail.mjs?v=20261228-fieldbook1';
+import { BODY_PROFILE, shellLoad,bodyMetrics,membraneHeight } from './specimen-contact.mjs?v=20261228-fieldbook1';
+import { stonePosition } from './ecosystem.mjs?v=20261228-fieldbook1';
+import {createCreatureMembrane} from './creature-material.mjs?v=20261228-fieldbook1';
+import {shapeOf,sideOffset} from './body-deformation.mjs?v=20261228-fieldbook1';
+import {createHabitatEnvironment} from './habitat-environment.mjs?v=20261228-fieldbook1';
 
 // 材質與造型只負責呈現；反光色是觀察光線，不是新增生物發光能力。
 export function createSpecimenRenderer(scene, renderer) {
@@ -59,7 +59,7 @@ export function createSpecimenRenderer(scene, renderer) {
     scene.add(contact);
     group.add(body, core, lobe, neck); scene.add(group);
     body.receiveShadow = true;
-    const view = { group, body, core, lobe, neck, contact, rest, shownScale: null };
+    const view = { group, body, core, lobe, neck, contact, rest, shownScale: null,trail:{x:0,z:0},lastTime:null,lastX:0,lastZ:0 };
     views.set(id, view); return view;
   }
   return {
@@ -90,6 +90,14 @@ export function createSpecimenRenderer(scene, renderer) {
         v.body.scale.set(BODY_PROFILE.length * s * pulse, BODY_PROFILE.height * s, BODY_PROFILE.width * s / pulse);
         v.core.scale.set(0.81 * s * pulse, 0.083 * s, 0.43 * s / pulse);
         v.core.position.y = 0.004 * s;
+        const dt=v.lastTime===null?0:Math.max(0,Math.min(.1,world.time-v.lastTime));
+        if(v.lastTime!==null){v.trail.x+=(v.lastX-a.x);v.trail.z+=(v.lastZ-a.z);}
+        const decay=Math.exp(-dt*5);v.trail.x*=decay;v.trail.z*=decay;
+        const drift=Math.hypot(v.trail.x,v.trail.z),limit=.045*s;
+        if(drift>limit){v.trail.x*=limit/drift;v.trail.z*=limit/drift;}
+        v.core.position.x=(Math.cos(a.angle)*v.trail.x+Math.sin(a.angle)*v.trail.z);
+        v.core.position.z=(-Math.sin(a.angle)*v.trail.x+Math.cos(a.angle)*v.trail.z);
+        v.lastX=a.x;v.lastZ=a.z;v.lastTime=world.time;
         if (world.stableShell) {
           const m=bodyMetrics(world,a);v.body.scale.set(m.length,m.height,m.width);
           v.core.scale.set(m.length*.88,m.height*.48,m.width*.86);
@@ -124,8 +132,8 @@ export function createSpecimenRenderer(scene, renderer) {
         if (world.liquidBody) {
           const core=v.core.geometry.attributes.position,base=geometry.attributes.position;
           for (let i=0;i<core.count;i++) {
-            const x=base.getX(i)*v.core.scale.x,bend=sideOffset(a,base.getX(i)*.88);
-            const z=base.getZ(i)*v.core.scale.z+bend;
+            const x=base.getX(i)*v.core.scale.x+v.core.position.x,bend=sideOffset(a,base.getX(i)*.88);
+            const z=base.getZ(i)*v.core.scale.z+bend+v.core.position.z;
             core.setZ(i,base.getZ(i)+bend/v.core.scale.z);
             const wx=a.x+Math.cos(a.angle)*x-Math.sin(a.angle)*z,wz=a.z+Math.sin(a.angle)*x+Math.cos(a.angle)*z;
             const localGround=groundHeight(wx,wz),cap=localGround+(membraneHeight(world,a,wx,wz,groundHeight)-localGround)*.55;

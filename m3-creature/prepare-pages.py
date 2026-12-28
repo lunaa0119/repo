@@ -20,9 +20,9 @@ def main():
         "exploration-visual.mjs", "exploration-senses.mjs", "habitat-finish.mjs", "tree-form.mjs",
         "stone-shape.mjs", "shell-layout.mjs", "contact-physics.mjs", "habitat-feedback.mjs",
         "stone-weight.mjs", "tentacle-motion.mjs", "tentacle-visual.mjs",
-        "intro-preview.html", "intro-preview.css", "intro-preview.mjs", "intro-timeline.mjs",
+        "intro-preview.html",
         "perception-control.mjs",
-        "start.html", "start.css", "experience-flow.mjs",
+        "start.html", "fieldbook.html", "fieldbook.css", "fieldbook.mjs", "fieldbook-art.mjs", "fieldbook-model.mjs", "exploration-map.mjs",
         "visual-style.mjs", "macro-optics.mjs", "ruin-form.mjs",
         "terrain.mjs",
         "ground-gravel.mjs",
@@ -31,7 +31,7 @@ def main():
         "body-deformation.mjs", "volumetric-light.mjs",
         "bark-material.mjs", "rebar-form.mjs", "spatial-acceleration.mjs",
         "habitat-environment.mjs", "surface-mesh.mjs",
-        "forest-light.mjs",
+        "forest-light.mjs", "concrete-surface.mjs", "water-edge.mjs",
         "vendor/three-mesh-bvh-0.10.1/index.mjs", "vendor/three-mesh-bvh-0.10.1/LICENSE", "vendor/three-mesh-bvh-0.10.1/README.md",
         "vendor/rapier-0.21.0/rapier.mjs", "vendor/rapier-0.21.0/LICENSE", "vendor/rapier-0.21.0/README.md",
     )]
@@ -42,7 +42,8 @@ def main():
         files += [str(path.relative_to(root)) for path in sorted((root / directory).iterdir()) if path.is_file()]
     files += [str(path.relative_to(root)) for path in sorted(
         (root / "m3-creature/assets").rglob("*")
-    ) if path.is_file() and path.name not in ('.gitignore', 'long-rain-ambience-1247.mp3')]
+    ) if path.is_file() and 'intro' not in path.relative_to(root / 'm3-creature/assets').parts
+        and path.name not in ('.gitignore', 'long-rain-ambience-1247.mp3', 'GenWanMin2TW-R.otf')]
     for name in files:
         if not (root / name).is_file():
             parser.error("找不到必要檔案：" + name)
