@@ -1,76 +1,179 @@
-import {fieldPlate} from './fieldbook-art.mjs?v=20261228-journal2';
-import {LEAVES,leafIndex,turnShape,BOOK_ENTRY} from './fieldbook-model.mjs?v=20261228-journal2';
-const $=id=>document.getElementById(id),book=$('book'),left=$('left-page'),right=$('right-page'),turn=$('page-turn');
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+import {PageFlip} from './vendor/stpageflip-2.0.7/page-flip.mjs';
+import {fieldPlate} from './fieldbook-art.mjs?v=journal3';
+import {LEAVES,leafIndex,BOOK_ENTRY} from './fieldbook-model.mjs?v=journal3';
+const $=id=>document.getElementById(id),book=$('book');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const embedded=window.parent!==window&&new URLSearchParams(location.search).get('embedded')==='1';
 document.body.classList.toggle('embedded',embedded);document.documentElement.classList.toggle('embedded-root',embedded);$('close-book').hidden=true;
 function returnToWorld(mode='resume'){if(embedded)window.parent.postMessage({type:'stone-mu:book-close',mode},location.origin);else location.href=mode==='practice'?'./exploration.html?mode=practice&from=book':BOOK_ENTRY;}
 $('close-book').onclick=()=>returnToWorld();
 document.addEventListener('click',event=>{const link=event.target.closest('a');if(!embedded||!link)return;const url=new URL(link.href,location.href);
  if(url.origin===location.origin&&url.pathname.endsWith('/exploration.html')){event.preventDefault();returnToWorld(url.searchParams.get('mode')==='practice'?'practice':'world');}});
-let page=leafIndex(new URLSearchParams(location.hash.slice(1)).get('leaf')),animation=null,drag=null,paperSound=false,audio;
+let page=leafIndex(new URLSearchParams(location.hash.slice(1)).get('leaf')),paperSound=false,audio;
 function control(leaf){return leaf.control==='life'?'<div class="life-control"><label for="wetness"><span>乾燥</span><span>濕潤</span></label><input id="wetness" type="range" min="0" max="100" value="50" aria-label="調整示意環境的乾濕"><output id="life-note" for="wetness">吸水：薄膜舒展，體型逐漸增加。</output></div>':leaf.control==='sense'?'<div class="sense-switches"><button data-sense="humidity" aria-pressed="true">感濕</button><button data-sense="vibration" aria-pressed="false">感震</button></div>':leaf.control==='entry'?`<a class="entry-link" href="${BOOK_ENTRY}">走進棲地 ↗</a><a class="mini-entry" href="./exploration.html?mode=practice&from=book">先試感知操作</a>`:'';}
-function leafHTML(index,side){const leaf=LEAVES[index],art=fieldPlate(leaf.plate);
- return side==='left'?`<figure class="plate">${art}<figcaption class="plate-caption"><span>PLATE ${String(index+1).padStart(2,'0')} / FIELD OBSERVATION</span>${leaf.caption}</figcaption></figure>`:`<div class="mobile-plate">${art}</div><p class="note-kicker">${leaf.kicker}</p><${index?'h2':'h1'}>${leaf.title}</${index?'h2':'h1'}>${leaf.subtitle?`<p class="note-subtitle">${leaf.subtitle}</p>`:''}<p class="note-copy">${leaf.copy}</p><hr class="note-rule"><p class="note-small">${leaf.small}</p>${control(leaf)}`;}
-function setFaces(index){left.innerHTML=leafHTML(index,'left');right.innerHTML=leafHTML(index,'right');
- left.dataset.page=String(index*2).padStart(2,'0');right.dataset.page=String(index*2+1).padStart(2,'0');}
-function render(){setFaces(page);$('previous').disabled=page===0;$('next').disabled=page===LEAVES.length-1;
- $('page-status').textContent=`${String(page+1).padStart(2,'0')} / ${String(LEAVES.length).padStart(2,'0')}　${LEAVES[page].tab}`;
- document.querySelectorAll('#book-index button').forEach((b,i)=>{if(i===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
- history.replaceState(null,'',`#leaf=${page}`);wireControls();}
+function leafHTML(index, side) {
+ const leaf = LEAVES[index];
+ const plate = '<figure class="plate">' + fieldPlate(leaf.plate) +
+   '<figcaption class="plate-caption">' + leaf.caption + '</figcaption></figure>';
+ if (side === 'left') return plate;
+ const heading = index === 0 ? 'h1' : 'h2';
+ return (side === 'single' ? plate : '') +
+   '<' + heading + '>' + leaf.title + '</' + heading + '>' +
+   (leaf.subtitle ? '<p class="note-subtitle">' + leaf.subtitle + '</p>' : '') +
+   '<p class="note-copy">' + leaf.copy + '</p><hr class="note-rule"><p class="note-small">' +
+   leaf.small + '</p>' + control(leaf);
+}
+function updateNavigation(index) {
+ page = leafIndex(index);
+ $('previous').disabled = page === 0;
+ $('next').disabled = page === LEAVES.length - 1;
+ $('page-status').textContent = (page + 1) + ' / ' + LEAVES.length + '　' + LEAVES[page].tab;
+ for (const [i, button] of Array.from($('book-index').children).entries()) {
+   if (i === page) button.setAttribute('aria-current', 'page');
+   else button.removeAttribute('aria-current');
+ }
+ history.replaceState(null, '', '#leaf=' + page);
+}
 function wireControls(){
  const slider=$('wetness');if(slider)slider.oninput=()=>{const n=Number(slider.value);$('life-note').textContent=n<22?'缺水：微縮成小石子，等待雨季。':n>77?'濕潤且超過容納上限：分離出縮小的新個體。':'吸水：薄膜舒展，體型逐漸增加。';
-  book.querySelectorAll('#life-main').forEach(g=>{const size=n<22?.16:.65+Math.min(n,77)/77*.35;g.style.transform=`scale(${size})`;g.style.opacity=n<22?'.3':'1';});
-  book.querySelectorAll('#life-child').forEach(g=>g.style.opacity=n>77?'1':'.12');
-  book.querySelectorAll('#life-rest').forEach(g=>g.style.opacity=n<22?'1':'.22');}
+  book.querySelectorAll('[data-mark=life-main]').forEach(g=>{const size=n<22?.16:.65+Math.min(n,77)/77*.35;g.style.transform=`scale(${size})`;g.style.opacity=n<22?'.3':'1';});
+  book.querySelectorAll('[data-mark=life-child]').forEach(g=>g.style.opacity=n>77?'1':'.12');
+  book.querySelectorAll('[data-mark=life-rest]').forEach(g=>g.style.opacity=n<22?'1':'.22');}
  document.querySelectorAll('[data-sense]').forEach(button=>button.onclick=()=>{document.querySelectorAll('[data-sense]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
-  book.querySelectorAll('#humidity-plate').forEach(g=>g.style.opacity=button.dataset.sense==='humidity'?'1':'.08');
-  book.querySelectorAll('#vibration-plate').forEach(g=>g.style.opacity=button.dataset.sense==='vibration'?'1':'.08');});
+  book.querySelectorAll('[data-mark=humidity-plate]').forEach(g=>g.style.opacity=button.dataset.sense==='humidity'?'1':'.08');
+  book.querySelectorAll('[data-mark=vibration-plate]').forEach(g=>g.style.opacity=button.dataset.sense==='vibration'?'1':'.08');});
 }
 function rustle(){if(!paperSound)return;try{audio??=new AudioContext();audio.resume();const length=Math.floor(audio.sampleRate*.28),buffer=audio.createBuffer(1,length,audio.sampleRate),samples=buffer.getChannelData(0);
  for(let i=0;i<length;i++)samples[i]=(Math.random()*2-1)*Math.sin(i/length*Math.PI)**2;
  const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();source.buffer=buffer;filter.type='bandpass';filter.frequency.value=1600;filter.Q.value=.7;gain.gain.value=.022;
  source.connect(filter).connect(gain).connect(audio.destination);source.start();}catch{/* Silent reading remains available. */}}
-function buildTurn(direction){if(animation||page+direction<0||page+direction>=LEAVES.length)return false;
- const previous=direction>0?page:page-1,next=previous+1,mobile=innerWidth<=700,width=turn.clientWidth/(mobile?1:2),height=turn.clientHeight;
- const frontIndex=mobile&&direction<0?next:previous,backIndex=next,count=mobile?1:10;
- left.innerHTML=leafHTML(previous,'left');right.innerHTML=leafHTML(mobile&&direction<0?previous:next,'right');
- turn.replaceChildren();const strips=[];
- for(let i=0;i<count;i++){
-  const strip=document.createElement('div');strip.className='paper-strip';strip.style.width=`${width/count+.6}px`;strip.style.height=`${height}px`;strip.style.left=`${mobile?0:width}px`;
-  for(const [face,side,index]of [['front','right',frontIndex],['back',mobile?'right':'left',backIndex]]){
-   const clip=document.createElement('div');clip.className=`strip-face ${face}`;
-   const content=document.createElement('div');content.className=`folio folio-${side}`;content.innerHTML=leafHTML(index,side);content.style.width=`${width}px`;content.style.height=`${height}px`;
-   content.style.padding=mobile?`${width*.06}px ${width*.09}px ${width*.11}px`:side==='left'?`${width*.03}px ${width*.05}px ${width*.07}px ${width*.02}px`:`${width*.05}px ${width*.09}px ${width*.05}px ${width*.11}px`;
-   content.style.left=`${-(face==='front'?i:count-1-i)*width/count}px`;clip.append(content);
-   const shade=document.createElement('div');shade.className='strip-shade';clip.append(shade);strip.append(clip);
-  }turn.append(strip);strips.push(strip);
+
+const narrow = matchMedia('(max-width: 700px)');
+const menu = $('book-index');
+const sheets = $('sheets');
+let flip;
+let pages = [];
+let pendingChapter = null;
+
+function selectChapter(index, animate = true) {
+ const target = leafIndex(index);
+ if (flip && flip.getState() !== 'read') {
+   pendingChapter = target;
+   return;
  }
- animation={direction,progress:direction>0?0:1,width,mobile,strips};book.classList.add('turning');paintTurn(animation.progress);rustle();return true;
+ if (target === page) return;
+ if (flip) {
+   if (animate && !reduced.matches && flip.getState() === 'read') {
+     flip.flip(target * 2, 'bottom');
+   } else {
+     flip.turnToPage(target * 2);
+   }
+ } else {
+   const previous = page;
+   pages[previous].hidden = true;
+   pages[target].hidden = false;
+   if (animate && !reduced.matches) {
+     pages[target].animate([
+       { opacity: .55, transform: 'translateX(' + Math.sign(target - previous) * 10 + 'px)' },
+       { opacity: 1, transform: 'none' }
+     ], { duration: 170, easing: 'ease-out' });
+   }
+   updateNavigation(target);
+   if (animate) rustle();
+ }
 }
-function paintTurn(progress){animation.progress=progress;const a=animation;
- if(a.mobile){const p=a.direction>0?progress:1-progress;const s=a.strips[0];s.style.transform=`translateX(${-p*a.width*.22}px) rotateY(${-p*30}deg)`;s.style.opacity=String(1-p);return;}
- turnShape(progress,a.strips.length).forEach((shape,i)=>{a.strips[i].style.transform=`translate3d(${shape.x*a.width}px,0,${shape.z*a.width}px) rotateY(${shape.angle}rad)`;});
+
+function mountPages() {
+ pendingChapter = null;
+ const current = page;
+ const moisture = $('wetness')?.value;
+ const sense = book.querySelector('[data-sense][aria-pressed=true]')?.dataset.sense;
+ if (flip) { flip.destroy(); flip = null; }
+ const host = document.createElement('div');
+ host.className = 'page-stack';
+ const single = narrow.matches;
+ sheets.replaceChildren(host);
+ pages = [];
+ for (const [index, leaf] of LEAVES.entries()) {
+   for (const side of single ? ['single'] : ['left', 'right']) {
+     const sheet = document.createElement('article');
+     sheet.className = 'sheet';
+     sheet.setAttribute('aria-label', leaf.tab);
+     const content = document.createElement('div');
+     content.className = 'folio folio-' + side;
+     content.innerHTML = leafHTML(index, side);
+     sheet.append(content);
+     sheet.hidden = single && index !== current;
+     pages.push(sheet);
+     host.append(sheet);
+   }
+ }
+ if (!single) {
+   flip = new PageFlip(host, {
+     width: 435, height: 507, size: 'stretch', autoSize: false,
+     minWidth: 60, maxWidth: 1400, minHeight: 85, maxHeight: 1600,
+     usePortrait: false, showCover: false, startPage: current * 2,
+     flippingTime: 620, maxShadowOpacity: .22, showPageCorners: false,
+     disableFlipByClick: true, useMouseEvents: !reduced.matches
+   });
+   flip.on('flip', event => updateNavigation(Math.floor(event.data / 2)));
+   flip.on('changeState', event => {
+     if (event.data === 'flipping') rustle();
+     if (event.data === 'read' && pendingChapter !== null) {
+       const next = pendingChapter;
+       pendingChapter = null;
+       requestAnimationFrame(() => selectChapter(next));
+     }
+   });
+   // Keep the slider's native drag and touch events out of the page-turn handler.
+   const slider = $('wetness');
+   for (const event of ['mousedown', 'touchstart']) {
+     slider.addEventListener(event, e => e.stopPropagation());
+   }
+   flip.loadFromHTML(pages);
+ }
+ $('turn-hint').textContent = single ? '左右滑動或按下方箭頭翻閱' :
+   reduced.matches ? '使用左右方向鍵翻閱' : '拖曳頁角翻閱 · 也可使用左右方向鍵';
+ wireControls();
+ if (moisture !== undefined) { $('wetness').value = moisture; $('wetness').oninput(); }
+ if (sense) book.querySelector('[data-sense="' + sense + '"]').click();
+ updateNavigation(current);
 }
-function settle(commit=true){if(!animation)return;const start=animation.progress,end=commit?(animation.direction>0?1:0):(animation.direction>0?0:1),began=performance.now(),duration=reduced?0:Math.max(180,Math.abs(end-start)*570);
- const active=animation;let finished=false;
- const complete=()=>{if(finished||animation!==active)return;finished=true;clearTimeout(deadline);if(commit)page+=active.direction;animation=null;turn.replaceChildren();book.classList.remove('turning');render();};
- // Background tabs can suspend animation frames; never leave a half-turned page.
- const deadline=setTimeout(complete,duration+120);
- const advance=now=>{if(animation!==active||finished)return;const t=duration?Math.min(1,(now-began)/duration):1,ease=t*t*(3-2*t);paintTurn(start+(end-start)*ease);
-  if(t<1)requestAnimationFrame(advance);else complete();};requestAnimationFrame(advance);
+
+for (const [index, leaf] of LEAVES.entries()) {
+ const button = document.createElement('button');
+ button.textContent = leaf.tab;
+ button.onclick = () => selectChapter(index);
+ menu.append(button);
 }
-function move(direction){if(buildTurn(direction))settle(true);}
-$('previous').onclick=()=>move(-1);$('next').onclick=()=>move(1);
-$('paper-sound').onclick=()=>{paperSound=!paperSound;$('paper-sound').setAttribute('aria-pressed',String(paperSound));$('paper-sound').textContent=`翻頁聲：${paperSound?'開':'關'}`;if(paperSound)rustle();};
-$('book-index').innerHTML=LEAVES.map((leaf,i)=>`<button data-leaf="${i}">${leaf.tab}</button>`).join('');
-$('book-index').onclick=event=>{const button=event.target.closest('[data-leaf]');if(button&&!animation){page=leafIndex(button.dataset.leaf);render();}};
-addEventListener('keydown',event=>{if(event.key==='Escape'&&embedded){event.preventDefault();returnToWorld();return;}if(event.target.matches('input,textarea,select'))return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();move(event.key==='ArrowRight'?1:-1);}});
-book.addEventListener('pointerdown',event=>{if(animation||event.target.closest('a,button,input'))return;const rect=book.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width;
- if(x>.78||x<.22){const direction=x>.78?1:-1;if(buildTurn(direction)){drag={x:event.clientX,direction};book.setPointerCapture(event.pointerId);event.preventDefault();}}});
-book.addEventListener('pointermove',event=>{if(!drag||!animation)return;const amount=(drag.x-event.clientX)/animation.width*.9;
- paintTurn(Math.max(0,Math.min(1,drag.direction>0?amount:1+amount)));});
-book.addEventListener('pointerup',()=>{if(!drag||!animation)return;const commit=animation.direction>0?animation.progress>.23:animation.progress<.77;drag=null;settle(commit);});
-book.addEventListener('pointercancel',()=>{if(drag){drag=null;settle(false);}});
-addEventListener('resize',()=>{if(animation){animation=null;drag=null;turn.replaceChildren();book.classList.remove('turning');render();}});
-render();
+$('previous').onclick = () => selectChapter(page - 1);
+$('next').onclick = () => selectChapter(page + 1);
+$('paper-sound').onclick = () => {
+ paperSound = !paperSound;
+ $('paper-sound').setAttribute('aria-pressed', String(paperSound));
+ $('paper-sound').textContent = '翻頁聲：' + (paperSound ? '開' : '關');
+ if (paperSound) rustle();
+};
+addEventListener('keydown', event => {
+ if (event.key === 'Escape' && embedded) { event.preventDefault(); returnToWorld(); return; }
+ if (event.target.closest('input, textarea, select')) return;
+ if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+   event.preventDefault();
+   if (!event.repeat) selectChapter(page + (event.key === 'ArrowRight' ? 1 : -1));
+ }
+});
+let swipe;
+sheets.addEventListener('pointerdown', event => {
+ if (!narrow.matches || !event.isPrimary || event.target.closest('a, button, input, label')) return;
+ swipe = { x: event.clientX, y: event.clientY, id: event.pointerId };
+ sheets.setPointerCapture(event.pointerId);
+});
+sheets.addEventListener('pointerup', event => {
+ if (swipe?.id !== event.pointerId) return;
+ const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
+ swipe = null;
+ if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.5) selectChapter(page - Math.sign(dx));
+});
+sheets.addEventListener('pointercancel', () => { swipe = null; });
+for (const query of [narrow, reduced]) query.addEventListener('change', mountPages);
+mountPages();

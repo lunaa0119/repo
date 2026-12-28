@@ -1,11 +1,11 @@
 import { ExplorationSession } from './exploration-world.mjs?v=20261228-journal2';
 import { createExplorationVisual } from './exploration-visual.mjs?v=20261228-journal2';
-import { drawSenses } from './exploration-senses.mjs?v=20261228-journal2';
+import { drawSenses } from './exploration-senses.mjs?v=journal3';
 import { createSoundscape } from './soundscape.mjs?v=20261228-journal2';
 import {ContactPhysics,initContactPhysics} from './contact-physics.mjs?v=20261228-journal2';
 import {steeringInput,relativeSignal,directionLabel} from './perception-control.mjs?v=20261228-journal2';
 import {CAMERA,zoomCamera,moistureDirection} from './visual-style.mjs?v=20261228-journal2';
-import {createExplorationMap} from './exploration-map.mjs?v=20261228-journal2';
+import {createExplorationMap} from './exploration-map.mjs?v=journal3';
 import {bookReturnState} from './book-overlay-state.mjs?v=20261228-journal2';
 
 const $ = id => document.getElementById(id), stage = $('landscape'), senses = $('senses');

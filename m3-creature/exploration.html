@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1c2023">
   <title>石殻姆 · 棲地漫遊</title>
-  <link rel="stylesheet" href="./exploration.css?v=20261228-journal2">
+  <link rel="stylesheet" href="./exploration.css?v=journal3">
   <script type="importmap">{"imports":{"three":"../m2-species/vendor/three.module.js?v=chunks2"}}</script>
 </head>
 <body>
@@ -27,7 +27,7 @@
       <p class="map-caption">紫：位置　藍：已發現的水源</p>
     </details>
     <div id="view-caption" class="view-caption">第三人稱 · 看見棲地</div>
-    <div id="sense-legend" class="sense-legend" hidden><span class="wet-key">綠光 · 濕氣方向</span><span class="wave-key">紫波 · 震動來源</span><span class="touch-key">暖光 · 碰觸建材</span><small>開啟聲音可辨左右；V 隨時切換第三人稱</small></div>
+    <div id="sense-legend" class="sense-legend" hidden><span class="wet-key">淡紫光暈 · 濕氣方向</span><span class="wave-key">短波紋 · 震動來源</span><span class="touch-key">暖光 · 碰觸建材</span><small>開啟聲音可辨左右；V 隨時切換第三人稱</small></div>
     <p id="sense-readout" class="sense-readout" hidden>濕氣方向尚不明顯</p>
     <section class="body-status" aria-label="身體狀態">
       <div class="water-label"><span>體內的水</span><span><strong id="water">170</strong> mL</span></div>
@@ -48,7 +48,7 @@
         <p id="welcome-copy">穿過碎片與縫隙，接近濕氣。<br>水分讓身體舒展，乾旱讓牠微縮。<br>沒有終點，雨會再來。</p>
         <button id="enter" class="primary" disabled>正在準備棲地…</button>
         <p><button class="book-text-link" data-open-book aria-haspopup="dialog" aria-controls="field-guide">翻閱生態觀察手冊</button> · <a id="area-link" href="./exploration.html?mode=practice">先試感知操作</a></p>
-        <p class="help">W/S 前後 · A/D 轉身 · V 切換視角<br>拖曳轉向，滾輪調整遠近；C 鏡頭回正，H 收起資訊。<br>感知時上方是前方，循綠光接近濕氣；碰到水便會吸收。</p>
+        <p class="help">W/S 前後 · A/D 轉身 · V 切換視角<br>拖曳轉向，滾輪調整遠近；C 鏡頭回正，H 收起資訊。<br>感知時上方是前方，循淡紫光暈接近濕氣；碰到水便會吸收。</p>
         <a href="./">回到觀察室</a>
         <a href="./start.html">回到旅程入口</a>
       </div>
@@ -69,7 +69,7 @@
     <button id="guide-close" class="guide-close" aria-label="收起手冊，回到棲地">收起 ×</button>
     <iframe id="guide-frame" title="石殼姆活頁觀察手冊"></iframe>
   </dialog>
-  <script type="module" src="./fieldbook-overlay.mjs?v=20261228-journal2"></script>
+  <script type="module" src="./fieldbook-overlay.mjs?v=journal3"></script>
   <noscript><div role="alert" style="position:fixed;inset:auto 1rem 1rem;background:#532d2d;padding:1rem;z-index:20">這個互動棲地需要 JavaScript。請允許此網站執行 JavaScript 後重新載入。</div></noscript>
   <script>
     (() => {
@@ -85,7 +85,7 @@
       addEventListener('error',unavailable,true);
       addEventListener('unhandledrejection',unavailable);
       const program=document.createElement('script');program.type='module';
-      program.src='./exploration.mjs?v=20261228-journal2';
+      program.src='./exploration.mjs?v=journal3';
       program.addEventListener('error',unavailable);document.body.append(program);
     })();
   </script>

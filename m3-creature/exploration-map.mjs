@@ -27,7 +27,7 @@ export function createExplorationMap(panel){
   const ctx=context,w=size;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,w);ctx.scale(w/200,w/200);
   ctx.fillStyle='#e6e0e5';ctx.fillRect(0,0,200,200);
   ctx.strokeStyle='#a194a61f';ctx.lineWidth=.5;for(let i=20;i<200;i+=20){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,200);ctx.moveTo(0,i);ctx.lineTo(200,i);ctx.stroke();}
-  if(sensory){drawDirections(ctx,session,yaw);caption.textContent='上方是前方 · 綠濕氣／紫震動';return;}
+  if(sensory){drawDirections(ctx,session,yaw);caption.textContent='上方是前方 · 光暈為濕氣，短波為震動';return;}
   const b=session.bounds,scale=174/(Math.max(b.x,b.z)*2),X=x=>100+x*scale,Z=z=>100+z*scale;
   ctx.save();ctx.beginPath();for(const cell of knowledge.seen){const [x,z]=cell.split(',').map(Number);ctx.rect(X(x*knowledge.cell),Z(z*knowledge.cell),knowledge.cell*scale+.2,knowledge.cell*scale+.2);}ctx.clip();
   ctx.fillStyle='#c4bccd';ctx.fillRect(0,0,200,200);ctx.strokeStyle='#8d819b';ctx.lineWidth=.55;
@@ -37,7 +37,7 @@ export function createExplorationMap(panel){
   for(const p of knowledge.water.values()){ctx.fillStyle=p.wet?'#6e9da2':'#b4a7ba';ctx.beginPath();ctx.arc(X(p.x),Z(p.z),2.2,0,Math.PI*2);ctx.fill();}
   const a=session.world.agent;ctx.save();ctx.translate(X(a.x),Z(a.z));ctx.rotate(yaw+Math.PI/2);ctx.fillStyle='#6a4e83';ctx.strokeStyle='#f6eff8';ctx.lineWidth=.8;
   ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(3.2,3.5);ctx.lineTo(0,2);ctx.lineTo(-3.2,3.5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-  ctx.fillStyle='#9b8ca6';ctx.font='9px serif';ctx.fillText('北',184,14);ctx.strokeStyle='#b0a3b8';ctx.strokeRect(6.5,6.5,187,187);
+  ctx.fillStyle='#9b8ca6';ctx.font='9px GenWanMin,serif';ctx.fillText('北',184,14);ctx.strokeStyle='#b0a3b8';ctx.strokeRect(6.5,6.5,187,187);
   caption.textContent='紫：位置　藍：已發現的水源';
  }
  return {draw,reset,toggle(){panel.open=!panel.open;lastUpdate=-Infinity;},get knowledge(){return knowledge;}};
@@ -45,11 +45,12 @@ export function createExplorationMap(panel){
 function drawDirections(ctx,session,yaw){
  const field=humiditySignals(session,yaw),a=session.world.agent,time=session.world.time;
  ctx.strokeStyle='#b8a9c2';ctx.lineWidth=.6;ctx.beginPath();ctx.arc(100,100,69,0,Math.PI*2);ctx.stroke();
- if(field.contrast>.035)for(const bin of field.bins){ctx.strokeStyle=`rgba(97,146,114,${bin.strength*.85})`;ctx.lineWidth=2.8;
+ if(field.contrast>.035)for(const bin of field.bins){ctx.strokeStyle=`rgba(139,110,156,${bin.strength*.85})`;ctx.lineWidth=2.8;
   ctx.beginPath();ctx.arc(100,100,68,bin.angle-Math.PI/2-.07,bin.angle-Math.PI/2+.07);ctx.stroke();}
  for(const pulse of session.pulses){const age=time-pulse.born,signal=relativeSignal(pulse,a,yaw);if(age<0||age>3||signal.distance>13)continue;
-  const alpha=Math.min(.8,pulse.strength*(1-signal.distance/13)*(1-age/3));ctx.strokeStyle=`rgba(142,103,171,${alpha})`;ctx.lineWidth=1;
+  const alpha=Math.min(.8,pulse.strength*(1-signal.distance/13)*(1-age/3));ctx.strokeStyle=`rgba(142,103,171,${alpha})`;ctx.lineWidth=1;ctx.setLineDash([3,2]);
   const x=100+Math.sin(signal.angle)*53,y=100-Math.cos(signal.angle)*53;for(const r of [4,8,12]){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();}}
+ ctx.setLineDash([]);
  ctx.fillStyle='#745984';ctx.beginPath();ctx.moveTo(100,93);ctx.lineTo(96,104);ctx.lineTo(104,104);ctx.closePath();ctx.fill();
- ctx.font='9px serif';ctx.textAlign='center';ctx.fillStyle='#9b8ba4';ctx.fillText('前',100,18);
+ ctx.font='9px GenWanMin,serif';ctx.textAlign='center';ctx.fillStyle='#9b8ba4';ctx.fillText('前',100,18);
 }
