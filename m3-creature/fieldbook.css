@@ -5,3 +5,5 @@
 @media(max-width:380px){.book{min-height:620px}.book-header .skip{font-size:9px}.book-index{gap:10px}.book-hint button{margin-left:3px}.note-copy{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 @media(max-width:700px){.book{min-height:650px;max-height:none;height:78svh}.mobile-plate{height:31%;min-height:145px;max-height:190px;flex-shrink:0}.note-copy{flex-shrink:0}}
+/* Keep captions clear of the folio number on shorter desktop windows. */
+.folio-left .plate{height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center;padding-bottom:24px}.folio-left .plate svg{height:0;min-height:0;flex:1}.folio-left .plate-caption{flex-shrink:0;margin-top:12px}
