@@ -610,3 +610,9 @@ AI：Codex；2026-10-22；採用範圍：課程要求核對、既有程式檢查
 - 已依新參考完成舊皮革活頁手冊，四環、灰紫橫線紙與吊牌目錄；四張原創生成素材已加入專案。對話先前確認的同頁浮層、水泥調灰、苔蘚貼面及近處立體小葉一併實作。詳見README同日journal2段與assets/journal/README.md的AI揭露。
 - 101/101測試通過；最終發布包165檔／56JS／158相對引用、28,924,948 bytes，無影片／舊開場圖片。兩段內嵌script及git diff檢查通過。Chrome本機同頁開／關、保留閱讀章節確認，當時console0可見訊息；最後吊牌已目視確認不被圖像蓋住。未把手機、拖曳翻頁、長時FPS或最終美術當作已完整驗收。
 - 下一步為推送main與gh-pages並分別確認遠端提交、Pages build及公開瀏覽器；部署結果另補記，尚未以本機成功冒稱已公開。未代寫本人反思或設計理由。
+
+### journal2公開核對完成
+
+- 功能527cebe已推送main；Pages 969297055834358db0c48f4b090564509b1be747，API確認built且error.message=null。發布包165檔與部署工作樹及來源對應檔逐檔一致；14個公開檔（含四張插圖）下載與SHA-256通過，共11,350,669 bytes。
+- Chrome正式頁顯示新版活頁手冊與生命插畫，收起後同一URL顯示170mL、觸手托起3顆石頭；工具列重開保留leaf=3，最後回封面。初次載入後console0可見訊息。原生AX及畫面更新曾延遲，公開載入速度未量測；setValue未更動滑桿值，不聲稱該輸入已驗收。手機、拖曳、FPS與最終美術仍待本人試玩。
+- 正式網址：https://lunaa0119.github.io/repo/m3-creature/exploration.html?book=1&v=20261228-journal2 。正式截圖：/Users/huangyujia/Pictures/石殼姆手冊草稿/新版公開實作-journal2.png。最後僅補發布紀錄，未再更動已發布程式。AI採用範圍同README journal2段，未代寫本人反思。

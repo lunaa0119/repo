@@ -10,6 +10,7 @@
 - 驗證：101/101測試通過，包含原97項及同頁手冊返回狀態、跨frame訊息約束、陰濕／乾燥苔蘚分布、有厚度細莖／分葉及距離漸退。Chrome本機確認同一棲地URL顯示手冊，世界章節與生成圖正常；收起後仍在原URL且170mL，從工具列重新打開保留世界章節。當時console0可見訊息。檢查中發現iframe顏色方案造成白底，已讓父frame與子文件同為normal以保持透明；照片與目錄相疊時補書框原圖的吊牌裁切層，避免目錄落在照片上。最後美術、拖曳、手機與長時效能依後續實際檢查界定，不以Node測試代替驗收。
 - 技術比較：沿用現有靜態網站與原生[showModal](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/showModal)／[postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage)，讓背景成為不可操作區域並維持原世界；改成新站或外部翻書套件會增加搬移與依賴，本輪未採用。圖片與載入成本增加，並未宣稱場景FPS提高或達到3A畫質。打包、公開提交與最終檢查結果接續記在下方。
 - 最終本機檢查：吊牌裁切層已目視確認，目錄位於照片上方且可讀，背景為原棲地。舊fieldbook.html直接開啟時會回到同頁浮層入口；小視窗頁面採自然高度捲動，尚未以手機驗收。發布包28,924,948 bytes、165檔（含.nojekyll）、56JS、158相對引用及兩段內嵌程式語法檢查通過，無MP4或舊開場圖片。
+- 已公開：功能提交527cebe、Pages 969297055834358db0c48f4b090564509b1be747，API確認built且error.message=null。14個公開檔（含四張插圖）共11,350,669 bytes，逐檔SHA-256一致。Chrome正式頁確認生命章節與插圖、同頁收起後170mL並開始取石，重開保留生命章節，最後回封面。初次載入後console0可見訊息；原生AX更新有延遲，未將等待時間當作載入效能測量。正式入口：[觀察手冊](https://lunaa0119.github.io/repo/m3-creature/exploration.html?book=1&v=20261228-journal2)。手機、拖曳翻頁及長時FPS未驗收；本次原生滑桿setValue未改變值，不聲稱已驗證新版滑桿輸入。
 - AI：Codex、imagegen內建工具、Node、Python、Chrome；2026-12-28；Prompt摘要：依新活頁手記參考製作同頁手冊，維持灰紫紙與寫實手繪，並把水泥調灰、苔蘚改為貼合表面與近處立體小葉。採用範圍：上述原創素材／介面／視覺材質與檢查、發布紀錄；未代寫本人反思、設計理由或研究結論。
 
 ## 2026-12-28｜手冊畫風確認與水泥／苔蘚再檢視（討論與草稿）
