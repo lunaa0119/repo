@@ -19,7 +19,6 @@
       <button id="pause" aria-label="暫停與操作說明">暫停 <kbd>Esc</kbd></button>
       <button id="interface" aria-pressed="false" title="H 顯示或收起畫面資訊">收起資訊 · H</button>
       <button data-open-book aria-haspopup="dialog" aria-controls="field-guide">觀察手冊</button>
-      <a id="world-link" href="./exploration.html?mode=practice">感知試走</a>
     </nav>
     <details id="field-map" class="field-map" open>
       <summary aria-label="收合或展開右上角小地圖"><span class="map-title">探索手繪圖</span><span class="map-toggle">M ↕</span></summary>
@@ -47,7 +46,7 @@
         <h2 id="welcome-title">水在此暫留</h2>
         <p id="welcome-copy">穿過碎片與縫隙，接近濕氣。<br>水分讓身體舒展，乾旱讓牠微縮。<br>沒有終點，雨會再來。</p>
         <button id="enter" class="primary" disabled>正在準備棲地…</button>
-        <p><button class="book-text-link" data-open-book aria-haspopup="dialog" aria-controls="field-guide">翻閱生態觀察手冊</button> · <a id="area-link" href="./exploration.html?mode=practice">先試感知操作</a></p>
+        <p><button class="book-text-link" data-open-book aria-haspopup="dialog" aria-controls="field-guide">翻閱生態觀察手冊</button></p>
         <p class="help">W/S 前後 · A/D 轉身 · V 切換視角<br>拖曳轉向，滾輪調整遠近；C 鏡頭回正，H 收起資訊。<br>感知時上方是前方，循淡紫光暈接近濕氣；碰到水便會吸收。</p>
         <a href="./">回到觀察室</a>
         <a href="./start.html">回到旅程入口</a>
@@ -69,7 +68,7 @@
     <button id="guide-close" class="guide-close" aria-label="收起手冊，回到棲地">收起 ×</button>
     <iframe id="guide-frame" title="石殼姆活頁觀察手冊"></iframe>
   </dialog>
-  <script type="module" src="./fieldbook-overlay.mjs?v=journal3"></script>
+  <script type="module" src="./fieldbook-overlay.mjs?v=world4"></script>
   <noscript><div role="alert" style="position:fixed;inset:auto 1rem 1rem;background:#532d2d;padding:1rem;z-index:20">這個互動棲地需要 JavaScript。請允許此網站執行 JavaScript 後重新載入。</div></noscript>
   <script>
     (() => {
@@ -85,7 +84,7 @@
       addEventListener('error',unavailable,true);
       addEventListener('unhandledrejection',unavailable);
       const program=document.createElement('script');program.type='module';
-      program.src='./exploration.mjs?v=journal3';
+      program.src='./exploration.mjs?v=world4';
       program.addEventListener('error',unavailable);document.body.append(program);
     })();
   </script>

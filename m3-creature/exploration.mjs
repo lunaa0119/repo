@@ -12,9 +12,8 @@ const $ = id => document.getElementById(id), stage = $('landscape'), senses = $(
 function fail(error) { $('error').hidden = false; $('error').textContent = `棲地未能正常載入：${error?.message ?? error}。請重新開啟此頁。`; }
 addEventListener('error', event => fail(event.error ?? event.message));
 addEventListener('unhandledrejection', event => fail(event.reason));
-const practice=new URLSearchParams(location.search).get('mode')==='practice';
 const fromIntro=['intro','book'].includes(new URLSearchParams(location.search).get('from'));
-const makeSession=()=>new ExplorationSession(415,{practice});
+const makeSession=()=>new ExplorationSession(415);
 let session = makeSession(), visual, started = false, paused = true, sensory = false;
 const guide=$('field-guide');
 let bookReturn={startWhenReady:guide.dataset.closedBeforeReady==='1',resume:false};
@@ -89,7 +88,7 @@ addEventListener('keydown', event => {
     event.preventDefault(); keys.add(event.code);
   }
   if (event.repeat) return;
-  if (event.code === 'KeyV' && started && !paused) toggleView();
+  if (event.code === 'KeyV' && !event.repeat && started && !paused) toggleView();
   if (event.code === 'KeyM' && started) minimap.toggle();
   if (event.code === 'KeyC' && started && !paused) resetLens();
   if (event.code === 'KeyH' && started && !paused) toggleInterface();
@@ -195,21 +194,12 @@ function tick(now) {
     await initContactPhysics();
     $('enter').textContent='正在建立棲地…';physics=new ContactPhysics(session.world);
     visual = createExplorationVisual(stage, session, fail); resize(); hud();
-    toggleView(practice);
-    if(practice) {
-      document.title='石殻姆 · 感知試走';
-      document.querySelector('h1 small').textContent='感知試走';$('welcome-title').textContent='循著濕氣前行';
-      document.querySelector('#welcome .overline').textContent='濕氣・碰觸・震動';
-      $('welcome-copy').innerHTML='一處水、一段建材、一個震動來源。<br>先感受方向，再試著前進。<br>沒有指定順序，也沒有終點。';
-      $('area-link').href='./exploration.html';$('area-link').textContent='前往完整棲地';
-      $('world-link').href='./exploration.html';$('world-link').textContent='探索完整棲地';
-    }
+    toggleView(false);
     $('error').hidden=true;
     // Show the ready scene even if a background tab defers its first animation frame.
-    if(practice)drawSenses(senses,session,yaw,reducedMotion);
-    else visual.render(session,yaw,pitch,0,true,zoom);
-    minimap.draw(session,yaw,practice,{started:false});
-    $('enter').disabled = false; $('enter').textContent = practice?'開始感知試走':'進入棲地';
+    visual.render(session,yaw,pitch,0,true,zoom);
+    minimap.draw(session,yaw,sensory,{started:false});
+    $('enter').disabled = false; $('enter').textContent = '進入棲地';
     if((fromIntro||bookReturn.startWhenReady)&&!guide.open) $('enter').click();
     last = performance.now(); requestAnimationFrame(tick);
   } catch (error) { fail(error); }
