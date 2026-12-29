@@ -5,12 +5,12 @@ const $=id=>document.getElementById(id),book=$('book');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const embedded=window.parent!==window&&new URLSearchParams(location.search).get('embedded')==='1';
 document.body.classList.toggle('embedded',embedded);document.documentElement.classList.toggle('embedded-root',embedded);$('close-book').hidden=true;
-function returnToWorld(mode='resume'){if(embedded)window.parent.postMessage({type:'stone-mu:book-close',mode},location.origin);else location.href=mode==='practice'?'./exploration.html?mode=practice&from=book':BOOK_ENTRY;}
+function returnToWorld(mode='resume'){if(embedded)window.parent.postMessage({type:'stone-mu:book-close',mode},location.origin);else location.href=BOOK_ENTRY;}
 $('close-book').onclick=()=>returnToWorld();
 document.addEventListener('click',event=>{const link=event.target.closest('a');if(!embedded||!link)return;const url=new URL(link.href,location.href);
- if(url.origin===location.origin&&url.pathname.endsWith('/exploration.html')){event.preventDefault();returnToWorld(url.searchParams.get('mode')==='practice'?'practice':'world');}});
+ if(url.origin===location.origin&&url.pathname.endsWith('/exploration.html')){event.preventDefault();returnToWorld('world');}});
 let page=leafIndex(new URLSearchParams(location.hash.slice(1)).get('leaf')),paperSound=false,audio;
-function control(leaf){return leaf.control==='life'?'<div class="life-control"><label for="wetness"><span>乾燥</span><span>濕潤</span></label><input id="wetness" type="range" min="0" max="100" value="50" aria-label="調整示意環境的乾濕"><output id="life-note" for="wetness">吸水：薄膜舒展，體型逐漸增加。</output></div>':leaf.control==='sense'?'<div class="sense-switches"><button data-sense="humidity" aria-pressed="true">感濕</button><button data-sense="vibration" aria-pressed="false">感震</button></div>':leaf.control==='entry'?`<a class="entry-link" href="${BOOK_ENTRY}">走進棲地 ↗</a><a class="mini-entry" href="./exploration.html?mode=practice&from=book">先試感知操作</a>`:'';}
+function control(leaf){return leaf.control==='life'?'<div class="life-control"><label for="wetness"><span>乾燥</span><span>濕潤</span></label><input id="wetness" type="range" min="0" max="100" value="50" aria-label="調整示意環境的乾濕"><output id="life-note" for="wetness">吸水：薄膜舒展，體型逐漸增加。</output></div>':leaf.control==='sense'?'<div class="sense-switches"><button data-sense="humidity" aria-pressed="true">感濕</button><button data-sense="vibration" aria-pressed="false">感震</button></div>':leaf.control==='entry'?`<a class="entry-link" href="${BOOK_ENTRY}">走進棲地 ↗</a>`:'';}
 function leafHTML(index, side) {
  const leaf = LEAVES[index];
  const plate = '<figure class="plate">' + fieldPlate(leaf.plate) +
